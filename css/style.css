@@ -251,3 +251,55 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   .fiche-kanji .grand { display: none; }
 }
 @media (hover: none) { .reponse { padding-left: 12px; padding-right: 12px; } }
+
+/* --- Memory --- */
+.tableau-bord { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 16px; color: var(--gris); font-size: .95rem; }
+.tableau-bord strong { color: var(--encre); margin-left: 4px; }
+
+.plateau { display: grid; gap: 10px; grid-template-columns: repeat(4, 1fr); }
+.plateau.n20 { grid-template-columns: repeat(5, 1fr); }
+
+.memo {
+  padding: 0; background: none; border-radius: 12px;
+  aspect-ratio: 4 / 3; perspective: 800px;
+}
+.memo:active { transform: none; }
+.memo-int {
+  position: relative; width: 100%; height: 100%;
+  transform-style: preserve-3d; transition: transform .35s;
+}
+.memo.visible .memo-int, .memo.trouvee .memo-int { transform: rotateY(180deg); }
+.memo-dos, .memo-face {
+  position: absolute; inset: 0; backface-visibility: hidden;
+  border-radius: 12px; display: flex; align-items: center; justify-content: center;
+  padding: 6px; text-align: center;
+}
+.memo-dos {
+  background: var(--rouge);
+  background-image: radial-gradient(circle at 50% 50%, rgba(255,255,255,.12) 0 28%, transparent 29%);
+  color: rgba(255,255,255,.85); font-size: 1.6rem;
+  box-shadow: 0 2px 6px rgba(0,0,0,.08);
+}
+.memo:hover:not(.visible):not(.trouvee) .memo-dos { filter: brightness(1.08); }
+.memo-face {
+  transform: rotateY(180deg);
+  background: var(--carte); border: 2px solid var(--trait); color: var(--encre);
+}
+.memo-face .jp { font-size: 1.7rem; line-height: 1.2; }
+.memo-face .jp.moyen { font-size: 1.2rem; }
+.memo-face .jp.long { font-size: 1rem; }
+.memo-face .fr { font-size: 1.05rem; line-height: 1.25; }
+.memo-face .fr.long { font-size: .85rem; }
+.memo.trouvee .memo-face { border-color: var(--vert); background: var(--vert-clair); color: var(--vert); }
+.memo.trouvee { cursor: default; }
+.memo.rate .memo-face { border-color: var(--rouge); background: var(--rouge-clair); }
+
+@media (max-width: 520px) {
+  .plateau, .plateau.n20 { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .plateau.n16 { grid-template-columns: repeat(4, 1fr); }
+  .memo { aspect-ratio: 3 / 4; }
+  .memo-face .jp { font-size: 1.3rem; }
+  .memo-face .jp.moyen { font-size: 1rem; }
+  .memo-face .jp.long, .memo-face .fr { font-size: .85rem; }
+  .memo-face .fr.long { font-size: .72rem; }
+}

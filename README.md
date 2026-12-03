@@ -19,7 +19,8 @@ Une fois le dépôt sur GitHub, on peut l'activer avec **GitHub Pages** (Setting
   Modes : kanji → sens, kanji → lecture, sens → kanji, ou un mélange. Après chaque réponse, la fiche du kanji
   (lectures kun/on, sens, mots d'exemple) s'affiche.
 
-À venir : memory.
+- **Memory** (`jeux/memory/`) : retrouver les paires — mot japonais ↔ français, mot en kanji ↔ lecture en kana,
+  ou kanji ↔ sens. 6, 8 ou 10 paires, avec coups, chrono et record gardé dans le navigateur.
 
 ## Organisation
 
