@@ -203,3 +203,53 @@ test.describe("flashcards", () => {
     assert.equal(L.positionCarteRatee(0, () => 0.5), 0);
   });
 });
+
+test.describe("compteurs", () => {
+  const { COMPTEURS, CHIFFRES } = chargerDonnees("data/compteurs.js");
+  const hiki = COMPTEURS.find(c => c.k === "匹");
+  const wa = COMPTEURS.find(c => c.k === "羽");
+  const nin = COMPTEURS.find(c => c.k === "人");
+
+  test.it("donne la lecture du tableau, et refuse un nombre hors tableau", () => {
+    assert.equal(L.lectureCompteur(hiki, 3), "さんびき");
+    assert.equal(L.lectureCompteur(nin, 1), "ひとり");
+    assert.throws(() => L.lectureCompteur(hiki, 0), RangeError);
+    assert.throws(() => L.lectureCompteur(hiki, 11), RangeError);
+  });
+
+  test.it("repère les lectures irrégulières", () => {
+    assert.equal(L.lectureNaive(hiki, 3, CHIFFRES), "さんひき");
+    assert.ok(L.estIrreguliere(hiki, 3, CHIFFRES));
+    assert.ok(!L.estIrreguliere(hiki, 2, CHIFFRES));
+    assert.ok(L.estIrreguliere(wa, 6, CHIFFRES));
+    assert.ok(!L.estIrreguliere(wa, 1, CHIFFRES));
+    assert.ok(L.estIrreguliere(nin, 1, CHIFFRES));
+  });
+
+  test.it("les pièges commencent par la lecture naïve et ne contiennent jamais la bonne réponse", () => {
+    for (const c of COMPTEURS) {
+      for (let n = 1; n <= 10; n++) {
+        const pieges = L.piegesCompteur(c, n, CHIFFRES);
+        assert.ok(!pieges.includes(L.lectureCompteur(c, n)), `${c.k} ${n}`);
+        assert.equal(new Set(pieges).size, pieges.length, `${c.k} ${n} : doublon`);
+        if (L.estIrreguliere(c, n, CHIFFRES)) assert.equal(pieges[0], L.lectureNaive(c, n, CHIFFRES), `${c.k} ${n}`);
+      }
+    }
+  });
+
+  test.it("aucun piège impossible en japonais (っ devant わ, に, ひ…)", () => {
+    for (const c of COMPTEURS) {
+      for (let n = 1; n <= 10; n++) {
+        for (const p of L.piegesCompteur(c, n, CHIFFRES)) {
+          assert.ok(!/っ[^かきくけこさしすせそたちつてとぱぴぷぺぽ]/.test(p), `${c.k} ${n} : ${p}`);
+        }
+      }
+    }
+  });
+
+  test.it("exemples de pièges attendus", () => {
+    assert.ok(L.piegesCompteur(hiki, 1, CHIFFRES).includes("いちひき"));
+    assert.ok(L.piegesCompteur(wa, 3, CHIFFRES).includes("さんわ"));
+    assert.ok(L.piegesCompteur(nin, 2, CHIFFRES).includes("ににん"));
+  });
+});

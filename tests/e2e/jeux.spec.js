@@ -12,13 +12,14 @@ test.afterEach(async ({}, testInfo) => {
   expect(testInfo.erreurs, "erreurs JavaScript dans la page").toEqual([]);
 });
 
-test("l'accueil mène aux quatre jeux", async ({ page }) => {
+test("l'accueil mène aux cinq jeux", async ({ page }) => {
   await page.goto("/");
   const jeux = [
     ["Flashcards", "Flashcards"],
     ["Quiz de kana", "Quiz de kana"],
     ["Quiz de kanji", "Quiz de kanji"],
-    ["Memory", "Memory"]
+    ["Memory", "Memory"],
+    ["Compteurs", "Compteurs"]
   ];
   for (const [tuile, titre] of jeux) {
     await page.goto("/");
@@ -148,4 +149,24 @@ test("memory : trouver toutes les paires", async ({ page }) => {
   }
   await expect(page.locator("#ecran-resultat")).toBeVisible();
   await expect(page.locator("#score")).toHaveText("9 coups");
+});
+
+test("compteurs : 10 questions, la bonne réponse est toujours unique", async ({ page }) => {
+  await page.goto("/jeux/compteurs/");
+  await page.getByText("Revoir le tableau des compteurs").click();
+  await expect(page.locator(".tableaux table")).toHaveCount(4);
+  await expect(page.locator(".tableaux .irr", { hasText: "さんば" })).toBeVisible();
+
+  await page.getByText("Un peu de tout").click();
+  await page.getByText("10 questions").click();
+  await page.getByRole("button", { name: "Commencer" }).click();
+
+  for (let i = 0; i < 10; i++) {
+    await expect(page.locator(".reponse")).toHaveCount(4);
+    await page.locator(".reponse").nth(i % 4).click();
+    await expect(page.locator(".reponse.bon")).toHaveCount(1);
+    await expect(page.locator("#phrase")).toContainText("います。");
+    await page.getByRole("button", { name: "Suivant" }).click();
+  }
+  await expect(page.locator("#ecran-resultat")).toBeVisible();
 });

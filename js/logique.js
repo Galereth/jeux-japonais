@@ -122,10 +122,45 @@
     return !ancien || coups < ancien.coups || (coups === ancien.coups && secondes < ancien.secondes);
   }
 
+  // --- Compteurs ---
+  // Lecture exacte de n (1 à 10) avec un compteur, d'après les tableaux du cours.
+  function lectureCompteur(compteur, n) {
+    if (!Number.isInteger(n) || n < 1 || n > compteur.lectures.length) throw new RangeError(`nombre hors tableau : ${n}`);
+    return compteur.lectures[n - 1];
+  }
+
+  // Lecture « naïve » : chiffre + compteur collés, sans changement de son (三 + ひき → さんひき).
+  function lectureNaive(compteur, n, chiffres) {
+    return chiffres[n - 1][1] + compteur.base;
+  }
+
+  // Une lecture est irrégulière quand elle diffère de la lecture naïve (いっぴき, さんば, ひとり…).
+  function estIrreguliere(compteur, n, chiffres) {
+    return lectureCompteur(compteur, n) !== lectureNaive(compteur, n, chiffres);
+  }
+
+  // Débuts possibles de chaque nombre, et variantes de son des compteurs : de quoi fabriquer des pièges crédibles.
+  const DEBUTS = [["いち", "いっ"], ["に"], ["さん"], ["よん", "よ", "し"], ["ご"], ["ろく", "ろっ"], ["なな", "しち"], ["はち", "はっ"], ["きゅう", "く"], ["じゅう", "じゅっ"]];
+  const VARIANTES = { "ひき": ["ひき", "びき", "ぴき"], "わ": ["わ", "ば", "ぱ"], "とう": ["とう", "どう"], "にん": ["にん"] };
+
+  // Mauvaises lectures plausibles pour n avec ce compteur, la lecture naïve en premier.
+  function piegesCompteur(compteur, n, chiffres) {
+    const juste = lectureCompteur(compteur, n);
+    const pieges = [lectureNaive(compteur, n, chiffres)];
+    for (const debut of DEBUTS[n - 1]) {
+      for (const fin of VARIANTES[compteur.base] || [compteur.base]) pieges.push(debut + fin);
+    }
+    if (compteur.base === "にん" && n <= 2) pieges.push(["ひとにん", "ふたにん"][n - 1]);
+    // Le petit っ ne se place que devant k, s, t ou p : on écarte les formes impossibles (いっわ, ろっにん…).
+    const possible = p => !/っ[^かきくけこさしすせそたちつてとぱぴぷぺぽ]/.test(p);
+    return [...new Set(pieges)].filter(p => p !== juste && possible(p));
+  }
+
   const Logique = {
     melanger, difficulte, enregistrer, trierParDifficulte, completer, choisirDistracteurs,
     normaliserRomaji, romajiAccepte, lecturesKanji, lectureAPrononcer, premiereLecture,
-    motsPourMemory, selectionnerPaires, positionCarteRatee, formatTemps, estNouveauRecord
+    motsPourMemory, selectionnerPaires, positionCarteRatee, formatTemps, estNouveauRecord,
+    lectureCompteur, lectureNaive, estIrreguliere, piegesCompteur
   };
 
   if (typeof module !== "undefined" && module.exports) module.exports = Logique;

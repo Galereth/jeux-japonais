@@ -19,6 +19,9 @@ Une fois le dépôt sur GitHub, on peut l'activer avec **GitHub Pages** (Setting
   Modes : kanji → sens, kanji → lecture, sens → kanji, ou un mélange. Après chaque réponse, la fiche du kanji
   (lectures kun/on, sens, mots d'exemple) s'affiche.
 
+- **Compteurs** (`jeux/compteurs/`) : 人, 匹, 頭, 羽 de 1 à 10, d'après les cours 13 et 14.
+  Modes : « Combien y en a-t-il ? » (des emojis à compter), « Comment ça se lit ? » (avec des pièges
+  comme さんひき ou いちひき), « Quel compteur ? ». Tableau de rappel intégré, lectures irrégulières mises en avant.
 - **Memory** (`jeux/memory/`) : retrouver les paires — mot japonais ↔ français, mot en kanji ↔ lecture en kana,
   ou kanji ↔ sens. 6, 8 ou 10 paires, avec coups, chrono et record gardé dans le navigateur.
 
@@ -49,6 +52,7 @@ js/commun.js          audio japonais, sauvegarde
 data/vocabulaire.js   vocabulaire des fiches de cours, rangé par leçon
 data/kana.js          hiragana et katakana, rangés par groupe
 data/kanji.js         kanji des fiches de cours (lectures, sens, exemples)
+data/compteurs.js     compteurs de la leçon 3 et ce qu'on compte avec
 jeux/<nom-du-jeu>/    un dossier par jeu
 ```
 

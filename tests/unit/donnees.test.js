@@ -138,3 +138,45 @@ test.describe("Kanji", () => {
     }
   });
 });
+
+test.describe("Compteurs", () => {
+  const { COMPTEURS, CHIFFRES } = chargerDonnees("data/compteurs.js");
+
+  test.it("les quatre compteurs de la leçon 3 sont là", () => {
+    assert.deepEqual(Array.from(COMPTEURS, c => c.k), ["人", "匹", "頭", "羽"]);
+  });
+
+  test.it("chaque compteur a 10 lectures en hiragana et la question « combien ? »", () => {
+    for (const c of COMPTEURS) {
+      assert.equal(c.lectures.length, 10, c.k);
+      for (const l of [...c.lectures, c.question, c.base]) assert.match(l, HIRAGANA, `${c.k} : « ${l} »`);
+      assert.ok(c.question.startsWith("なん"), c.k);
+    }
+  });
+
+  test.it("les lectures du cours sont recopiées sans erreur (contrôle de quelques pièges)", () => {
+    const l = k => COMPTEURS.find(c => c.k === k).lectures;
+    assert.deepEqual([l("人")[0], l("人")[1], l("人")[3], l("人")[6]], ["ひとり", "ふたり", "よにん", "しちにん"]);
+    assert.deepEqual([l("匹")[0], l("匹")[2], l("匹")[5], l("匹")[7], l("匹")[9]], ["いっぴき", "さんびき", "ろっぴき", "はっぴき", "じゅっぴき"]);
+    assert.deepEqual([l("頭")[0], l("頭")[5], l("頭")[7], l("頭")[9]], ["いっとう", "ろくとう", "はっとう", "じゅっとう"]);
+    assert.deepEqual([l("羽")[0], l("羽")[2], l("羽")[5], l("羽")[7], l("羽")[9]], ["いちわ", "さんば", "ろっぱ", "はっぱ", "じゅうわ"]);
+  });
+
+  test.it("chaque chose à compter a un emoji, un mot, sa lecture et le français au singulier et au pluriel", () => {
+    const vus = new Set();
+    for (const c of COMPTEURS) {
+      assert.ok(c.choses.length > 0, c.k);
+      for (const x of c.choses) {
+        assert.ok(x.emoji && x.jp && x.kana, JSON.stringify(x));
+        assert.match(x.kana, HIRAGANA, `${x.jp} : « ${x.kana} »`);
+        assert.equal(x.fr.length, 2, x.jp);
+        assert.ok(!vus.has(x.jp), `${x.jp} est rangé sous deux compteurs`);
+        vus.add(x.jp);
+      }
+    }
+  });
+
+  test.it("les chiffres vont de 一 à 十", () => {
+    assert.equal(CHIFFRES.map(c => c[0]).join(""), "一二三四五六七八九十");
+  });
+});

@@ -303,3 +303,41 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   .memo-face .jp.long, .memo-face .fr { font-size: .85rem; }
   .memo-face .fr.long { font-size: .72rem; }
 }
+
+/* --- Compteurs --- */
+.scene-compteur .emojis {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 10px;
+  font-size: 2.6rem; line-height: 1.15; max-width: 420px; margin: 6px auto 8px;
+}
+.kana-question.petit { font-size: 1.9rem; }
+.kana-question .mot-lecture { color: var(--gris); font-size: 1.1rem; margin-left: 6px; }
+.reponse.double > span:last-child { display: flex; flex-direction: column; align-items: center; line-height: 1.2; }
+.reponse .r-lecture { font-size: 1.05rem; color: var(--gris); margin-top: 2px; }
+.reponse.bon .r-lecture { color: var(--vert); }
+.reponse.mauvais .r-lecture { color: var(--rouge); }
+.phrase-exemple {
+  margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--trait);
+  font-size: 1.05rem; line-height: 1.6;
+}
+.phrase-exemple .jp:first-child { font-size: 1.4rem; }
+.phrase-exemple .lect { color: var(--gris); }
+.note-irr { margin-top: 8px; font-size: .92rem; color: var(--rouge); }
+
+.rappel summary { cursor: pointer; font-weight: 600; }
+.rappel .irr { color: var(--rouge); font-weight: 700; }
+.tableaux { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; margin-top: 12px; }
+.tableaux table { border-collapse: collapse; width: 100%; font-size: .95rem; }
+.tableaux caption { text-align: left; font-weight: 600; padding-bottom: 4px; }
+.tableaux td { padding: 3px 6px; border-bottom: 1px solid var(--trait); }
+.tableaux td:first-child { color: var(--gris); width: 3em; }
+@media (max-width: 520px) {
+  .scene-compteur .emojis { font-size: 2rem; }
+  .tableaux { grid-template-columns: 1fr 1fr; }
+}
+.reponse.lecture-seule { font-size: 1.6rem; }
+.reponse .r-texte, .reponse .r-lecture { white-space: nowrap; }
+@media (max-width: 520px) {
+  .reponse.lecture-seule { font-size: 1.25rem; }
+  .reponse.double { font-size: 1.8rem; }
+  .reponse .r-lecture { font-size: .95rem; }
+}
