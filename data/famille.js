@@ -1,0 +1,50 @@
+// Membres de la famille, leçon 3 (document « La famille » et cours 13).
+// moi = pour parler de MA famille (私の家族) ; vous = pour parler de la famille des autres (ご家族).
+// arbre = place dans l'arbre généalogique (rangée, colonne), si la personne y figure.
+window.FAMILLE = [
+  { id: "parents", fr: ["mes parents", "vos parents"], emoji: "👫",
+    moi: { jp: "両親", kana: "りょうしん" }, vous: { jp: "ご両親", kana: "ごりょうしん" } },
+  { id: "mere", fr: ["ma mère", "votre mère"], emoji: "👩", arbre: [2, 3],
+    moi: { jp: "母", kana: "はは" }, vous: { jp: "お母さん", kana: "おかあさん" } },
+  { id: "pere", fr: ["mon père", "votre père"], emoji: "👨", arbre: [2, 2],
+    moi: { jp: "父", kana: "ちち" }, vous: { jp: "お父さん", kana: "おとうさん" } },
+  { id: "grand-mere", fr: ["ma grand-mère", "votre grand-mère"], emoji: "👵", arbre: [1, 3],
+    moi: { jp: "祖母", kana: "そぼ" }, vous: { jp: "おばあさん", kana: "おばあさん" } },
+  { id: "grand-pere", fr: ["mon grand-père", "votre grand-père"], emoji: "👴", arbre: [1, 2],
+    moi: { jp: "祖父", kana: "そふ" }, vous: { jp: "おじいさん", kana: "おじいさん" } },
+  { id: "fratrie", fr: ["mes frères et sœurs", "vos frères et sœurs"], emoji: "👧👦",
+    moi: { jp: "兄弟", kana: "きょうだい" }, vous: { jp: "ご兄弟", kana: "ごきょうだい" } },
+  { id: "grand-frere", fr: ["mon grand frère", "votre grand frère"], emoji: "🧑", arbre: [3, 1],
+    moi: { jp: "兄", kana: "あに" }, vous: { jp: "お兄さん", kana: "おにいさん" } },
+  { id: "grande-soeur", fr: ["ma grande sœur", "votre grande sœur"], emoji: "👩‍🦰", arbre: [3, 2],
+    moi: { jp: "姉", kana: "あね" }, vous: { jp: "お姉さん", kana: "おねえさん" } },
+  { id: "petit-frere", fr: ["mon petit frère", "votre petit frère"], emoji: "👦", arbre: [3, 4],
+    moi: { jp: "弟", kana: "おとうと" }, vous: { jp: "弟さん", kana: "おとうとさん" } },
+  { id: "petite-soeur", fr: ["ma petite sœur", "votre petite sœur"], emoji: "👧", arbre: [3, 5],
+    moi: { jp: "妹", kana: "いもうと" }, vous: { jp: "妹さん", kana: "いもうとさん" } },
+  { id: "couple", fr: ["mon couple (mari et femme)", "votre couple (mari et femme)"], emoji: "💑",
+    moi: { jp: "夫婦", kana: "ふうふ" }, vous: { jp: "ご夫婦", kana: "ごふうふ" } },
+  { id: "epouse", fr: ["ma femme", "votre femme"], emoji: "👰", arbre: [4, 2], conjoint: "homme",
+    moi: { jp: "妻", kana: "つま" }, vous: { jp: "奥さん", kana: "おくさん" } },
+  { id: "mari", fr: ["mon mari", "votre mari"], emoji: "🤵", arbre: [4, 2], conjoint: "femme",
+    moi: { jp: "夫", kana: "おっと" }, vous: { jp: "ご主人", kana: "ごしゅじん" } },
+  { id: "enfant", fr: ["mon enfant", "votre enfant"], emoji: "🧒",
+    moi: { jp: "子ども", kana: "こども" }, vous: { jp: "お子さん", kana: "おこさん" } },
+  { id: "fils", fr: ["mon fils", "votre fils"], emoji: "👶", arbre: [4, 3],
+    moi: { jp: "息子", kana: "むすこ" }, vous: { jp: "息子さん", kana: "むすこさん" } },
+  { id: "fille", fr: ["ma fille", "votre fille"], emoji: "👧🏻", arbre: [4, 4],
+    moi: { jp: "娘", kana: "むすめ" }, vous: { jp: "娘さん", kana: "むすめさん" } },
+  { id: "tante", fr: ["ma tante", "votre tante"], emoji: "👩‍🦳",
+    moi: { jp: "おば", kana: "おば" }, vous: { jp: "おばさん", kana: "おばさん" } },
+  { id: "oncle", fr: ["mon oncle", "votre oncle"], emoji: "👨‍🦳",
+    moi: { jp: "おじ", kana: "おじ" }, vous: { jp: "おじさん", kana: "おじさん" } },
+  { id: "niece", fr: ["ma nièce", "votre nièce"], emoji: "👧",
+    moi: { jp: "姪", kana: "めい" }, vous: { jp: "姪ごさん", kana: "めいごさん" } },
+  { id: "neveu", fr: ["mon neveu", "votre neveu"], emoji: "👦",
+    moi: { jp: "甥", kana: "おい" }, vous: { jp: "甥ごさん", kana: "おいごさん" } },
+  { id: "cousin", fr: ["mon cousin / ma cousine", "votre cousin / votre cousine"], emoji: "🧑",
+    moi: { jp: "いとこ", kana: "いとこ" }, vous: { jp: "いとこさん", kana: "いとこさん" } }
+];
+
+// Rangées de l'arbre généalogique.
+window.FAMILLE_RANGEES = ["Grands-parents", "Parents", "Frères et sœurs (aînés ← → cadets)", "Mon couple et mes enfants"];

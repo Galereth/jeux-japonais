@@ -7,7 +7,8 @@
     vocab: "flashcards-stats",
     kana: "kana-stats",
     kanji: "kanji-stats",
-    compteurs: "compteurs-stats"
+    compteurs: "compteurs-stats",
+    famille: "famille-stats"
   };
   const stats = Object.fromEntries(Object.entries(STOCKS).map(([s, cle]) => [s, Commun.lire(cle, {})]));
 
@@ -15,7 +16,8 @@
     { id: "vocab", nom: "Vocabulaire", emoji: "単語" },
     { id: "kana", nom: "Kana", emoji: "かな" },
     { id: "kanji", nom: "Kanji", emoji: "漢字" },
-    { id: "compteurs", nom: "Compteurs", emoji: "何匹" }
+    { id: "compteurs", nom: "Compteurs", emoji: "何匹" },
+    { id: "famille", nom: "Famille", emoji: "家族" }
   ];
 
   const reglages = Commun.lire("revision-reglages", { sujets: SUJETS.map(s => s.id) });
@@ -118,7 +120,26 @@
     }));
   }
 
-  const FABRIQUES = { vocab: elementsVocab, kana: elementsKana, kanji: elementsKanji, compteurs: elementsCompteurs };
+  function elementsFamille() {
+    const membres = window.FAMILLE;
+    const maj = t => t.charAt(0).toUpperCase() + t.slice(1);
+    return membres.flatMap(m => ["moi", "vous"].map(r => ({
+      sujet: "famille", cle: `situation:${m.id}:${r}`,
+      fabriquer: () => {
+        const choix = Logique.choixFamille(m, r, membres);
+        const f = m[r];
+        return {
+          consigne: r === "moi" ? "Tu parles de ta famille. Comment dis-tu…" : "Tu parles de la famille de quelqu'un. Comment dis-tu…",
+          texte: `« ${maj(m.fr[r === "moi" ? 0 : 1])} »`, jp: false,
+          choix: choix.map(c => ({ texte: c.membre[c.registre].jp, juste: c.juste, jp: true })),
+          info: `<div class="jp">${m.moi.jp}（${m.moi.kana}）　/　${m.vous.jp}（${m.vous.kana}）</div><div>${m.fr[0]} / ${m.fr[1]}</div>`,
+          son: f.kana, resume: [`${f.jp}${f.jp !== f.kana ? "  " + f.kana : ""}`, m.fr[r === "moi" ? 0 : 1]]
+        };
+      }
+    })));
+  }
+
+  const FABRIQUES = { vocab: elementsVocab, kana: elementsKana, kanji: elementsKanji, compteurs: elementsCompteurs, famille: elementsFamille };
   const elements = Object.fromEntries(SUJETS.map(s => [s.id, FABRIQUES[s.id]()]));
 
   // --- Bilan ---

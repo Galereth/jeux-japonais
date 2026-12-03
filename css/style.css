@@ -376,3 +376,46 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 }
 .question:has(.badge-sujet) { padding-top: 46px; }
 .reponse.lecture-seule > span:last-child { white-space: nowrap; }
+
+/* --- Famille --- */
+.emoji-membre { margin-right: 6px; }
+.arbre {
+  display: grid; grid-template-columns: 110px repeat(5, 1fr); grid-template-rows: repeat(4, auto);
+  gap: 8px; margin: 10px 0 6px; align-items: stretch;
+}
+.arbre-rangee { grid-column: 1; align-self: center; font-size: .75rem; color: var(--gris); text-align: left; line-height: 1.2; }
+.arbre-case {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: var(--papier); border: 1px solid var(--trait); border-radius: 10px; padding: 6px 2px; min-height: 64px;
+  font-size: 1rem;
+}
+.arbre-case small { font-size: .65rem; color: var(--gris); }
+.arbre-emoji { font-size: 1.5rem; line-height: 1.1; }
+.arbre-case.centre { background: #fff; border: 2px solid var(--encre); }
+.arbre-case.cible { background: var(--rouge-clair); border: 2px solid var(--rouge); color: var(--rouge); font-weight: 700; }
+.duo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.duo > div {
+  display: flex; flex-direction: column; align-items: center; gap: 1px;
+  border: 1px solid var(--trait); border-radius: 10px; padding: 8px; color: var(--gris);
+}
+.duo > div .jp:not(small) { font-size: 1.5rem; color: var(--encre); }
+.duo > div.actif { border: 2px solid var(--vert); background: var(--vert-clair); }
+.tableau-famille { border-collapse: collapse; width: 100%; margin-top: 10px; font-size: .95rem; }
+.tableau-famille th { text-align: left; padding: 6px; border-bottom: 2px solid var(--trait); }
+.tableau-famille td { padding: 5px 6px; border-bottom: 1px solid var(--trait); vertical-align: top; }
+.tableau-famille td:first-child { color: var(--gris); }
+.tableau-famille small { color: var(--gris); }
+@media (max-width: 520px) {
+  .arbre { grid-template-columns: repeat(5, 1fr); gap: 5px; }
+  .arbre-rangee { display: none; }
+  .arbre-case { grid-column-start: auto; min-height: 56px; font-size: .85rem; }
+  .arbre-emoji { font-size: 1.2rem; }
+}
+.arbre-case { grid-column: calc(var(--col) + 1); }
+@media (max-width: 520px) { .arbre-case { grid-column: var(--col); } }
+.reponses > * { min-width: 0; }
+@media (max-width: 520px) {
+  .reponse.double { font-size: 1.45rem; padding-left: 30px; padding-right: 8px; }
+  .arbre-case { font-size: .72rem; padding: 5px 1px; }
+}
+.question .consigne { padding: 0 34px; }

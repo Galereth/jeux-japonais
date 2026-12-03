@@ -10,7 +10,7 @@ Une fois le dépôt sur GitHub, on peut l'activer avec **GitHub Pages** (Setting
 ## Jeux
 
 - **Révision du jour** (`jeux/revision/`) : 10, 15 ou 25 questions tirées de tous les jeux (vocabulaire, kana, kanji,
-  compteurs), en commençant par ce qui est « à revoir ». Les résultats comptent aussi pour les jeux, et inversement.
+  compteurs, famille), en commençant par ce qui est « à revoir ». Les résultats comptent aussi pour les jeux, et inversement.
   Série de jours d'affilée affichée sur l'accueil.
 
 - **Flashcards** (`jeux/flashcards/`) : vocabulaire des leçons 1 à 3, dans les deux sens, avec prononciation audio.
@@ -26,6 +26,8 @@ Une fois le dépôt sur GitHub, on peut l'activer avec **GitHub Pages** (Setting
 - **Compteurs** (`jeux/compteurs/`) : 人, 匹, 頭, 羽 de 1 à 10, d'après les cours 13 et 14.
   Modes : « Combien y en a-t-il ? » (des emojis à compter), « Comment ça se lit ? » (avec des pièges
   comme さんひき ou いちひき), « Quel compteur ? ». Tableau de rappel intégré, lectures irrégulières mises en avant.
+- **La famille** (`jeux/famille/`) : 私の家族 / ご家族 — choisir entre la forme modeste (母, 兄…) et la forme polie
+  (お母さん, お兄さん…) selon de qui on parle. Modes : « Ma famille ou la vôtre ? », « Qui est-ce ? », arbre généalogique.
 - **Memory** (`jeux/memory/`) : retrouver les paires — mot japonais ↔ français, mot en kanji ↔ lecture en kana,
   ou kanji ↔ sens. 6, 8 ou 10 paires, avec coups, chrono et record gardé dans le navigateur.
 
@@ -57,6 +59,7 @@ data/vocabulaire.js   vocabulaire des fiches de cours, rangé par leçon
 data/kana.js          hiragana et katakana, rangés par groupe
 data/kanji.js         kanji des fiches de cours (lectures, sens, exemples)
 data/compteurs.js     compteurs de la leçon 3 et ce qu'on compte avec
+data/famille.js       membres de la famille (ma famille / votre famille), place dans l'arbre
 jeux/<nom-du-jeu>/    un dossier par jeu
 ```
 

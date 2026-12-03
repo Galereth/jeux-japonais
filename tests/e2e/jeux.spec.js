@@ -20,6 +20,7 @@ test("l'accueil mène à tous les jeux et à la révision", async ({ page }) => 
     ["Quiz de kanji", "Quiz de kanji"],
     ["Memory", "Memory"],
     ["Compteurs", "Compteurs"],
+    ["La famille", "La famille"],
     ["Révision du jour", "Révision du jour"]
   ];
   for (const [tuile, titre] of jeux) {
@@ -55,6 +56,9 @@ test("flashcards : une série de 10 cartes jusqu'au résultat", async ({ page })
 // Bouton de réponse dont le texte (hors chiffre du raccourci) vaut exactement `texte`.
 const reponse = (page, texte) =>
   page.locator(".reponse").filter({ has: page.locator("span:last-child").getByText(texte, { exact: true }) });
+// Bouton à deux lignes (mot + lecture) dont le mot vaut exactement `texte`.
+const reponseDouble = (page, texte) =>
+  page.locator(".reponse").filter({ has: page.locator(".r-texte").getByText(texte, { exact: true }) });
 const autreReponse = (page, texte) =>
   page.locator(".reponse").filter({ hasNot: page.locator("span:last-child").getByText(texte, { exact: true }) }).first();
 
@@ -188,7 +192,7 @@ test("révision du jour : une erreur au quiz de kana remonte dans la révision, 
   await expect(page.locator("#choix-sujets")).toContainText("1 à revoir");
 
   // Révision express : uniquement les kana, le kana raté doit être posé.
-  for (const sujet of ["Vocabulaire", "Kanji", "Compteurs"]) await page.locator("#choix-sujets label", { hasText: sujet }).click();
+  for (const sujet of ["Vocabulaire", "Kanji", "Compteurs", "Famille"]) await page.locator("#choix-sujets label", { hasText: sujet }).click();
   await page.getByText("Express").click();
   await page.getByRole("button", { name: "Commencer la révision" }).click();
 
@@ -207,4 +211,47 @@ test("révision du jour : une erreur au quiz de kana remonte dans la révision, 
   // L'accueil affiche la série.
   await page.goto("/");
   await expect(page.locator("#bandeau-texte")).toContainText("Faite aujourd'hui");
+});
+
+test("famille : arbre généalogique, la case « ？ » se révèle après la réponse", async ({ page }) => {
+  await page.goto("/jeux/famille/");
+  await page.getByText("Revoir le tableau").click();
+  await expect(page.locator("#tableau-famille")).toContainText("お母さん");
+
+  await page.getByText("L'arbre généalogique").click();
+  await page.getByText("10 questions").click();
+  await page.getByRole("button", { name: "Commencer" }).click();
+
+  for (let i = 0; i < 10; i++) {
+    await expect(page.locator("#arbre .cible")).toContainText("？");
+    // Bonne réponse lue dans les données de la page.
+    const bonne = await page.evaluate(() => {
+      const consigne = document.getElementById("consigne").textContent;
+      const registre = consigne.startsWith("C'est ta famille") ? "moi" : "vous";
+      const emoji = document.querySelector("#arbre .cible .arbre-emoji").textContent;
+      const centreHomme = document.querySelector("#arbre .centre small").textContent === "un homme";
+      const m = window.FAMILLE.find(x => x.arbre && x.emoji === emoji && (!x.conjoint || x.conjoint === (centreHomme ? "homme" : "femme")));
+      return m[registre].jp;
+    });
+    await reponseDouble(page, bonne).click();
+    await expect(page.locator("#retour")).toContainText("✓");
+    await expect(page.locator("#arbre .cible")).toContainText(bonne);
+    await page.getByRole("button", { name: "Suivant" }).click();
+  }
+  await expect(page.locator("#score")).toHaveText("10 / 10");
+});
+
+test("famille : se tromper de registre est expliqué", async ({ page }) => {
+  await page.goto("/jeux/famille/");
+  await page.getByRole("button", { name: "Commencer" }).click();
+  const consigne = await page.locator("#consigne").innerText();
+  const moi = consigne.startsWith("Tu parles de ta famille");
+  // On choisit la même personne dans le mauvais registre.
+  const piege = await page.evaluate(estMoi => {
+    const texte = document.getElementById("question").textContent;
+    const m = window.FAMILLE.find(x => texte.includes(x.fr[estMoi ? 0 : 1].replace(/^./, c => c.toUpperCase())));
+    return m[estMoi ? "vous" : "moi"].jp;
+  }, moi);
+  await reponseDouble(page, piege).click();
+  await expect(page.locator("#retour")).toContainText("C'est la bonne personne");
 });

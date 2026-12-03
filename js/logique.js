@@ -201,12 +201,38 @@
     return !!stat && stat.rate > 0 && difficulte(stat) >= 0.4;
   }
 
+  // --- Famille ---
+  // « moi » = ma famille (母), « vous » = la famille des autres (お母さん).
+  const autreRegistre = r => (r === "moi" ? "vous" : "moi");
+
+  // Les 4 choix d'une question famille : la bonne forme, la même personne dans l'autre registre
+  // (le piège principal), et deux autres membres dans le bon registre.
+  function choixFamille(membre, registre, membres, hasard = Math.random) {
+    const bonne = { membre, registre, juste: true };
+    const jumelle = { membre, registre: autreRegistre(registre), juste: false };
+    const vus = new Set([membre[registre].jp, membre[autreRegistre(registre)].jp]);
+    const autres = [];
+    for (const m of melanger(membres, hasard)) {
+      if (autres.length >= 2) break;
+      if (m.id === membre.id || vus.has(m[registre].jp)) continue;
+      vus.add(m[registre].jp);
+      autres.push({ membre: m, registre, juste: false });
+    }
+    return melanger([bonne, jumelle, ...autres], hasard);
+  }
+
+  // « ma grande sœur » → « ta grande sœur » (pour s'adresser à la joueuse).
+  function tutoyer(texte) {
+    return texte.replace(/\bmon\b/g, "ton").replace(/\bma\b/g, "ta").replace(/\bmes\b/g, "tes");
+  }
+
   const Logique = {
     melanger, difficulte, enregistrer, trierParDifficulte, completer, choisirDistracteurs,
     normaliserRomaji, romajiAccepte, lecturesKanji, lectureAPrononcer, premiereLecture,
     motsPourMemory, selectionnerPaires, positionCarteRatee, formatTemps, estNouveauRecord,
     lectureCompteur, lectureNaive, estIrreguliere, piegesCompteur,
-    dateDuJour, joursEntre, majSerie, serieEnCours, repartir, estARevoir
+    dateDuJour, joursEntre, majSerie, serieEnCours, repartir, estARevoir,
+    autreRegistre, choixFamille, tutoyer
   };
 
   if (typeof module !== "undefined" && module.exports) module.exports = Logique;

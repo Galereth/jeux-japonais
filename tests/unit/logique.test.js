@@ -304,3 +304,42 @@ test.describe("révision du jour", () => {
     assert.ok(!L.estARevoir({ vu: 6, rate: 1 }), "rattrapé depuis");
   });
 });
+
+test.describe("famille", () => {
+  const { FAMILLE } = chargerDonnees("data/famille.js");
+  const soeur = FAMILLE.find(m => m.id === "grande-soeur");
+
+  test.it("les 4 choix : la bonne forme, la même personne dans l'autre registre, deux autres membres", () => {
+    for (const registre of ["moi", "vous"]) {
+      for (let essai = 0; essai < 30; essai++) {
+        const choix = L.choixFamille(soeur, registre, FAMILLE);
+        assert.equal(choix.length, 4);
+        assert.equal(choix.filter(c => c.juste).length, 1);
+        const bonne = choix.find(c => c.juste);
+        assert.equal(bonne.membre, soeur);
+        assert.equal(bonne.registre, registre);
+        assert.ok(choix.some(c => c.membre === soeur && c.registre === L.autreRegistre(registre)), "le piège de registre est là");
+        const mots = choix.map(c => c.membre[c.registre].jp);
+        assert.equal(new Set(mots).size, 4, mots.join(","));
+      }
+    }
+  });
+
+  test.it("fonctionne même avec seulement trois membres", () => {
+    const trois = FAMILLE.slice(0, 3);
+    const choix = L.choixFamille(trois[0], "moi", trois);
+    assert.equal(choix.length, 4);
+  });
+
+  test.it("tutoie : ma → ta, mon → ton, mes → tes", () => {
+    assert.equal(L.tutoyer("ma grande sœur"), "ta grande sœur");
+    assert.equal(L.tutoyer("mon cousin / ma cousine"), "ton cousin / ta cousine");
+    assert.equal(L.tutoyer("mes parents"), "tes parents");
+    assert.equal(L.tutoyer("maman"), "maman");
+  });
+
+  test.it("autreRegistre inverse moi et vous", () => {
+    assert.equal(L.autreRegistre("moi"), "vous");
+    assert.equal(L.autreRegistre("vous"), "moi");
+  });
+});

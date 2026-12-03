@@ -180,3 +180,48 @@ test.describe("Compteurs", () => {
     assert.equal(CHIFFRES.map(c => c[0]).join(""), "一二三四五六七八九十");
   });
 });
+
+test.describe("Famille", () => {
+  const { FAMILLE, FAMILLE_RANGEES } = chargerDonnees("data/famille.js");
+
+  test.it("chaque membre a ses deux formes (ma famille / votre famille) avec leur lecture", () => {
+    for (const m of FAMILLE) {
+      for (const r of ["moi", "vous"]) {
+        assert.ok(m[r].jp && m[r].kana, `${m.id} : forme ${r} incomplète`);
+        assert.match(m[r].kana, HIRAGANA, `${m.id} : « ${m[r].kana} »`);
+      }
+      assert.notEqual(m.moi.jp, m.vous.jp, `${m.id} : les deux formes sont identiques`);
+      assert.equal(m.fr.length, 2, m.id);
+      assert.match(m.fr[0], /^(mon|ma|mes) /, `${m.id} : « ${m.fr[0]} »`);
+      assert.match(m.fr[1], /^(votre|vos) /, `${m.id} : « ${m.fr[1]} »`);
+    }
+  });
+
+  test.it("aucun mot n'apparaît deux fois (le QCM serait ambigu)", () => {
+    const mots = FAMILLE.flatMap(m => [m.moi.jp, m.vous.jp]);
+    assert.equal(new Set(mots).size, mots.length);
+    const ids = FAMILLE.map(m => m.id);
+    assert.equal(new Set(ids).size, ids.length);
+  });
+
+  test.it("les formes polies de « votre famille » suivent le cours", () => {
+    const vous = id => FAMILLE.find(m => m.id === id).vous.jp;
+    assert.equal(vous("mere"), "お母さん");
+    assert.equal(vous("grande-soeur"), "お姉さん");
+    assert.equal(vous("epouse"), "奥さん");
+    assert.equal(vous("mari"), "ご主人");
+    assert.equal(vous("petit-frere"), "弟さん");
+  });
+
+  test.it("l'arbre n'a pas deux personnes à la même place (sauf mari / femme, selon qui est au centre)", () => {
+    const places = new Map();
+    for (const m of FAMILLE.filter(x => x.arbre)) {
+      const [rang, col] = m.arbre;
+      assert.ok(rang >= 1 && rang <= FAMILLE_RANGEES.length && col >= 1 && col <= 5, m.id);
+      assert.ok(!(rang === 3 && col === 3), `${m.id} est à la place du centre`);
+      const cle = `${rang}-${col}-${m.conjoint || ""}`;
+      assert.ok(!places.has(cle), `${m.id} et ${places.get(cle)} se superposent`);
+      places.set(cle, m.id);
+    }
+  });
+});
