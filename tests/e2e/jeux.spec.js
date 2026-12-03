@@ -1,0 +1,151 @@
+// Joue une partie complète de chaque jeu, comme une vraie personne.
+const { test, expect } = require("@playwright/test");
+
+// Avant chaque test : pas de police Google (inutile et parfois lente), et on relève les erreurs JavaScript.
+test.beforeEach(async ({ page }, testInfo) => {
+  await page.route(/fonts\.(googleapis|gstatic)\.com/, route => route.abort());
+  testInfo.erreurs = [];
+  page.on("pageerror", e => testInfo.erreurs.push(e.message));
+});
+
+test.afterEach(async ({}, testInfo) => {
+  expect(testInfo.erreurs, "erreurs JavaScript dans la page").toEqual([]);
+});
+
+test("l'accueil mène aux quatre jeux", async ({ page }) => {
+  await page.goto("/");
+  const jeux = [
+    ["Flashcards", "Flashcards"],
+    ["Quiz de kana", "Quiz de kana"],
+    ["Quiz de kanji", "Quiz de kanji"],
+    ["Memory", "Memory"]
+  ];
+  for (const [tuile, titre] of jeux) {
+    await page.goto("/");
+    await page.locator("a.tuile", { hasText: tuile }).click();
+    await expect(page.locator("h1")).toContainText(titre);
+  }
+});
+
+test("flashcards : une série de 10 cartes jusqu'au résultat", async ({ page }) => {
+  await page.goto("/jeux/flashcards/");
+  await page.getByText("10", { exact: true }).click();
+  await page.getByRole("button", { name: "Commencer" }).click();
+
+  await expect(page.locator("#txt-progression")).toHaveText("0 / 10");
+  await expect(page.locator("#recto-principal")).not.toBeEmpty();
+
+  // On retourne la carte : le dos affiche la traduction.
+  await page.locator("#carte").click();
+  await expect(page.locator("#carte")).toHaveClass(/retournee/);
+  await expect(page.locator("#dos-principal")).not.toBeEmpty();
+
+  // Une carte ratée revient : il faut donc plus de 10 réponses.
+  await page.getByRole("button", { name: "À revoir" }).click();
+  for (let i = 0; i < 20 && !(await page.locator("#ecran-resultat").isVisible()); i++) {
+    await page.getByRole("button", { name: "Je savais" }).click();
+  }
+  await expect(page.locator("#ecran-resultat")).toBeVisible();
+  await expect(page.locator("#score")).toHaveText("9 / 10");
+  await expect(page.locator("#liste-erreurs li")).toHaveCount(1);
+});
+
+// Bouton de réponse dont le texte (hors chiffre du raccourci) vaut exactement `texte`.
+const reponse = (page, texte) =>
+  page.locator(".reponse").filter({ has: page.locator("span:last-child").getByText(texte, { exact: true }) });
+const autreReponse = (page, texte) =>
+  page.locator(".reponse").filter({ hasNot: page.locator("span:last-child").getByText(texte, { exact: true }) }).first();
+
+// Lit la bonne réponse d'une question de kana dans les données de la page.
+async function bonneLecture(page) {
+  const car = await page.locator("#question").innerText();
+  return page.evaluate(c => {
+    for (const g of window.KANA) for (const k of g.kana) if (k.hira === c || k.kata === c) return k.r;
+  }, car);
+}
+
+test("quiz de kana (QCM) : bonnes et mauvaises réponses", async ({ page }) => {
+  await page.goto("/jeux/quiz-kana/");
+  await page.getByRole("button", { name: "Commencer" }).click();
+
+  let bonnes = 0;
+  for (let i = 0; i < 20; i++) {
+    await expect(page.locator(".reponse")).toHaveCount(4);
+    const r = await bonneLecture(page);
+    const bouton = i % 4 === 0 ? autreReponse(page, r) : reponse(page, r);
+    await bouton.click();
+    if (i % 4 === 0) {
+      await expect(page.locator("#retour")).toContainText(`se lit « ${r} »`);
+      await page.getByRole("button", { name: "Suivant" }).click();
+    } else {
+      bonnes++;
+      await expect(page.locator("#retour")).toContainText("✓");
+    }
+    if (i < 19) await expect(page.locator("#txt-progression")).toHaveText(`${i + 2} / 20`);
+  }
+  await expect(page.locator("#ecran-resultat")).toBeVisible();
+  await expect(page.locator("#score")).toHaveText(`${bonnes} / 20`);
+});
+
+test("quiz de kana (saisie) : accepte les variantes comme « si »", async ({ page }) => {
+  await page.goto("/jeux/quiz-kana/");
+  await page.getByText("je tape la réponse").click();
+  await page.getByRole("button", { name: "Commencer" }).click();
+
+  // On tape la variante quand il y en a une (« si » pour し), et en majuscules.
+  for (let i = 0; i < 20; i++) {
+    const r = await bonneLecture(page);
+    const variante = await page.evaluate(c => {
+      for (const g of window.KANA) for (const k of g.kana) if (k.hira === c || k.kata === c) return k.alt[0] || null;
+    }, await page.locator("#question").innerText());
+    await page.locator("#champ").fill((variante || r).toUpperCase());
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#retour")).toContainText("✓");
+    if (i < 19) await expect(page.locator("#txt-progression")).toHaveText(`${i + 2} / 20`);
+  }
+  await expect(page.locator("#score")).toHaveText("20 / 20");
+});
+
+test("quiz de kanji : la fiche du kanji s'affiche après la réponse", async ({ page }) => {
+  await page.goto("/jeux/quiz-kanji/");
+  await page.getByText("10 questions").click();
+  await page.getByRole("button", { name: "Commencer" }).click();
+
+  for (let i = 0; i < 10; i++) {
+    const kanji = await page.locator("#question").innerText();
+    const sens = await page.evaluate(c => window.KANJI.flatMap(f => f.kanji).find(k => k.k === c).sens, kanji);
+    await reponse(page, sens).click();
+    await expect(page.locator("#fiche")).toBeVisible();
+    await expect(page.locator("#fiche")).toContainText(sens);
+    await page.getByRole("button", { name: "Suivant" }).click();
+  }
+  await expect(page.locator("#score")).toHaveText("10 / 10");
+});
+
+test("memory : trouver toutes les paires", async ({ page }) => {
+  await page.goto("/jeux/memory/");
+  await page.getByText("8 paires").click();
+  await page.getByRole("button", { name: "Commencer" }).click();
+
+  const cartes = page.locator(".memo");
+  await expect(cartes).toHaveCount(16);
+  const paires = await cartes.evaluateAll(els => els.map(e => e.dataset.paire));
+
+  // Une erreur pour commencer : les deux cartes se retournent.
+  const autre = paires.findIndex(p => p !== paires[0]);
+  await cartes.nth(0).click();
+  await cartes.nth(autre).click();
+  await expect(cartes.nth(0)).not.toHaveClass(/visible/, { timeout: 3000 });
+
+  // Puis toutes les paires sans faute.
+  const faites = new Set();
+  for (let i = 0; i < paires.length; i++) {
+    if (faites.has(i)) continue;
+    const j = paires.findIndex((p, k) => k !== i && p === paires[i]);
+    await cartes.nth(i).click();
+    await cartes.nth(j).click();
+    faites.add(i); faites.add(j);
+  }
+  await expect(page.locator("#ecran-resultat")).toBeVisible();
+  await expect(page.locator("#score")).toHaveText("9 coups");
+});

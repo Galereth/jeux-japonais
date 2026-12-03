@@ -1,0 +1,205 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const L = require("../../js/logique.js");
+const { chargerDonnees, hasardFixe } = require("./aide");
+
+test.describe("melanger", () => {
+  test.it("garde les mêmes éléments sans modifier l'original", () => {
+    const original = [1, 2, 3, 4, 5, 6];
+    const copie = original.slice();
+    const m = L.melanger(original, hasardFixe());
+    assert.deepEqual(original, copie);
+    assert.deepEqual(m.slice().sort(), copie);
+  });
+
+  test.it("fonctionne sur une liste vide ou d'un élément", () => {
+    assert.deepEqual(L.melanger([]), []);
+    assert.deepEqual(L.melanger(["a"]), ["a"]);
+  });
+});
+
+test.describe("difficulte / enregistrer", () => {
+  test.it("un élément jamais vu vaut 0,5", () => {
+    assert.equal(L.difficulte(undefined), 0.5);
+  });
+
+  test.it("rater augmente la difficulté, réussir la baisse", () => {
+    const rate = L.enregistrer(undefined, false);
+    const su = L.enregistrer(undefined, true);
+    assert.deepEqual(rate, { vu: 1, rate: 1 });
+    assert.deepEqual(su, { vu: 1, rate: 0 });
+    assert.ok(L.difficulte(rate) > 0.5);
+    assert.ok(L.difficulte(su) < 0.5);
+  });
+
+  test.it("enregistrer ne modifie pas la statistique d'origine", () => {
+    const s = { vu: 2, rate: 1 };
+    L.enregistrer(s, false);
+    assert.deepEqual(s, { vu: 2, rate: 1 });
+  });
+});
+
+test.describe("trierParDifficulte", () => {
+  test.it("sans hasard, les éléments les plus ratés passent en premier", () => {
+    const stats = { a: { vu: 10, rate: 0 }, b: { vu: 10, rate: 9 }, c: undefined };
+    const ordre = L.trierParDifficulte(["a", "b", "c"], e => stats[e], () => 0);
+    assert.deepEqual(ordre, ["b", "c", "a"]);
+  });
+});
+
+test.describe("completer", () => {
+  test.it("coupe une liste trop longue", () => {
+    assert.deepEqual(L.completer([1, 2, 3, 4], 2, [9]), [1, 2]);
+  });
+  test.it("complète une liste trop courte avec la réserve", () => {
+    assert.deepEqual(L.completer([1, 2], 5, [7, 8]), [1, 2, 7, 8, 7]);
+  });
+  test.it("ne boucle pas si la réserve est vide", () => {
+    assert.deepEqual(L.completer([1], 3, []), [1]);
+  });
+});
+
+test.describe("choisirDistracteurs", () => {
+  const val = x => x.r;
+
+  test.it("ne propose jamais la bonne réponse ni deux fois la même", () => {
+    const cible = { r: "ji" };
+    const candidats = [{ r: "ji" }, { r: "zu" }, { r: "zu" }, { r: "da" }, { r: "de" }, { r: "do" }];
+    const d = L.choisirDistracteurs(cible, candidats, val, 3);
+    assert.deepEqual(d.map(val), ["zu", "da", "de"]);
+  });
+
+  test.it("renvoie moins de choix s'il n'y a pas assez de candidats", () => {
+    assert.equal(L.choisirDistracteurs({ r: "a" }, [{ r: "a" }, { r: "i" }], val, 3).length, 1);
+  });
+
+  test.it("piège じ/ぢ : avec les vrais kana, ぢ n'est jamais proposé contre じ", () => {
+    const { KANA } = chargerDonnees("data/kana.js");
+    const tous = KANA.flatMap(g => g.kana);
+    const ji = tous.find(k => k.hira === "じ");
+    for (let essai = 0; essai < 50; essai++) {
+      const d = L.choisirDistracteurs(ji, L.melanger(tous), val, 3);
+      assert.equal(d.length, 3);
+      assert.ok(d.every(k => k.r !== "ji"), d.map(k => k.hira).join(","));
+    }
+  });
+});
+
+test.describe("rōmaji tapé", () => {
+  const shi = { r: "shi", alt: ["si"] };
+  const n = { r: "n", alt: ["nn"] };
+
+  test.it("accepte la lecture Hepburn et les variantes", () => {
+    assert.ok(L.romajiAccepte(shi, "shi"));
+    assert.ok(L.romajiAccepte(shi, "si"));
+    assert.ok(L.romajiAccepte(n, "nn"));
+  });
+
+  test.it("ignore majuscules, espaces et signes", () => {
+    assert.ok(L.romajiAccepte(shi, "  SHI "));
+    assert.ok(L.romajiAccepte(shi, "shi!"));
+    assert.equal(L.normaliserRomaji(" Tsu-"), "tsu");
+  });
+
+  test.it("refuse une mauvaise lecture ou une réponse vide", () => {
+    assert.ok(!L.romajiAccepte(shi, "chi"));
+    assert.ok(!L.romajiAccepte(shi, ""));
+    assert.ok(!L.romajiAccepte(shi, "  "));
+    assert.ok(!L.romajiAccepte({ r: "ka", alt: [] }, "kaa"));
+  });
+
+  test.it("tous les kana des données acceptent leur propre lecture et leurs variantes", () => {
+    const { KANA } = chargerDonnees("data/kana.js");
+    for (const k of KANA.flatMap(g => g.kana)) {
+      assert.ok(L.romajiAccepte(k, k.r), k.hira);
+      for (const a of k.alt) assert.ok(L.romajiAccepte(k, a), `${k.hira} / ${a}`);
+    }
+  });
+});
+
+test.describe("lectures de kanji", () => {
+  const dai = { k: "大", kun: ["おお(きい)"], on: ["ダイ"] };
+  const ichi = { k: "一", kun: [], on: ["イチ"] };
+
+  test.it("affiche kun puis on", () => {
+    assert.equal(L.lecturesKanji(dai), "おお(きい) · ダイ");
+    assert.equal(L.lecturesKanji(ichi), "イチ");
+  });
+
+  test.it("prononce la première lecture sans parenthèses", () => {
+    assert.equal(L.lectureAPrononcer(dai), "おおきい");
+    assert.equal(L.lectureAPrononcer(ichi), "イチ");
+  });
+
+  test.it("ne garde que la première de plusieurs lectures", () => {
+    assert.equal(L.premiereLecture("なな・しち"), "なな");
+    assert.equal(L.premiereLecture("ねこ"), "ねこ");
+  });
+});
+
+test.describe("memory", () => {
+  const mots = [
+    { jp: "猫", kana: "ねこ", fr: "Chat" },
+    { jp: "うさぎ", kana: "うさぎ", fr: "Lapin" },
+    { jp: "私は日本人です。", kana: "わたしはにほんじんです。", fr: "Je suis Japonais(e)." },
+    { jp: "ありがとうございます", kana: "ありがとうございます", fr: "Merci beaucoup" },
+    { jp: "カッコイイ", kana: "カッコイイ", fr: "Cool, stylé" }
+  ];
+
+  test.it("écarte les phrases et les mots trop longs", () => {
+    assert.deepEqual(L.motsPourMemory(mots, "vocab").map(m => m.jp), ["猫", "うさぎ", "カッコイイ"]);
+  });
+
+  test.it("en mode lecture, ne garde que les mots écrits avec un kanji", () => {
+    assert.deepEqual(L.motsPourMemory(mots, "lecture").map(m => m.jp), ["猫"]);
+  });
+
+  test.it("ne met jamais deux cartes au texte identique", () => {
+    const candidats = [
+      { a: "私", b: "Je, moi" },
+      { a: "私", b: "Je (formel)" },   // même recto
+      { a: "僕", b: "Je, moi" },        // même verso
+      { a: "猫", b: "Chat" },
+      { a: "犬", b: "Chien" }
+    ];
+    const p = L.selectionnerPaires(candidats, 10);
+    assert.deepEqual(p.map(x => x.a), ["私", "猫", "犬"]);
+    const textes = p.flatMap(x => [x.a, x.b]);
+    assert.equal(new Set(textes).size, textes.length);
+    assert.deepEqual(p.map(x => x.id), [0, 1, 2]);
+  });
+
+  test.it("avec les vraies données, on peut toujours faire 10 paires par leçon", () => {
+    const { VOCABULAIRE } = chargerDonnees("data/vocabulaire.js");
+    for (const l of VOCABULAIRE) {
+      for (const type of ["vocab", "lecture"]) {
+        const utilisables = L.motsPourMemory(l.mots, type);
+        const candidats = utilisables.map(m => ({ a: m.jp, b: type === "lecture" ? m.kana : m.fr }));
+        assert.ok(L.selectionnerPaires(candidats, 10).length === 10, `leçon ${l.lecon}, ${type}`);
+      }
+    }
+  });
+
+  test.it("record : moins de coups, puis moins de temps", () => {
+    assert.ok(L.estNouveauRecord(undefined, 20, 60));
+    assert.ok(L.estNouveauRecord({ coups: 12, secondes: 60 }, 10, 90));
+    assert.ok(L.estNouveauRecord({ coups: 12, secondes: 60 }, 12, 50));
+    assert.ok(!L.estNouveauRecord({ coups: 12, secondes: 60 }, 12, 60));
+    assert.ok(!L.estNouveauRecord({ coups: 12, secondes: 60 }, 13, 10));
+  });
+
+  test.it("formate le temps en minutes:secondes", () => {
+    assert.equal(L.formatTemps(0), "0:00");
+    assert.equal(L.formatTemps(65), "1:05");
+    assert.equal(L.formatTemps(600.7), "10:00");
+  });
+});
+
+test.describe("flashcards", () => {
+  test.it("une carte ratée revient 3 à 5 cartes plus loin, ou à la fin si la série est courte", () => {
+    assert.equal(L.positionCarteRatee(20, () => 0), 3);
+    assert.equal(L.positionCarteRatee(20, () => 0.99), 5);
+    assert.equal(L.positionCarteRatee(1, () => 0.5), 1);
+    assert.equal(L.positionCarteRatee(0, () => 0.5), 0);
+  });
+});

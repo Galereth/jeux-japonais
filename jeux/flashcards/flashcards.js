@@ -35,12 +35,6 @@
     $("btn-commencer").disabled = leconsChoisies().length === 0;
   }
 
-  function difficulte(mot) {
-    const s = stats[mot.id];
-    if (!s) return 0.5; // jamais vu : priorité moyenne
-    return (s.rate + 1) / (s.vu + 2);
-  }
-
   function commencer(motsImposes) {
     const lecons = leconsChoisies();
     sens = document.querySelector("input[name=sens]:checked").value;
@@ -58,10 +52,7 @@
       mots = Commun.melanger(Commun.motsDesLecons(lecons));
       if (opts.priorite) {
         // Tri par difficulté, avec un peu de hasard pour varier les séries.
-        mots = mots
-          .map(m => ({ m, poids: difficulte(m) + Math.random() * 0.25 }))
-          .sort((a, b) => b.poids - a.poids)
-          .map(x => x.m);
+        mots = Logique.trierParDifficulte(mots, m => stats[m.id]);
       }
       const nombre = document.querySelector("input[name=nombre]:checked").value;
       if (nombre !== "tout") mots = mots.slice(0, Number(nombre));
@@ -124,10 +115,7 @@
     const m = carteActuelle;
     const premiereFois = !erreurs.includes(m);
 
-    const s = stats[m.id] || { vu: 0, rate: 0 };
-    s.vu += 1;
-    if (!su) s.rate += 1;
-    stats[m.id] = s;
+    stats[m.id] = Logique.enregistrer(stats[m.id], su);
     Commun.ecrire("flashcards-stats", stats);
 
     if (su) {
@@ -135,8 +123,7 @@
     } else {
       if (premiereFois) erreurs.push(m);
       // La carte ratée revient un peu plus loin dans la série.
-      const position = Math.min(file.length, 3 + Math.floor(Math.random() * 3));
-      file.splice(position, 0, m);
+      file.splice(Logique.positionCarteRatee(file.length), 0, m);
     }
     carteActuelle = null;
     carteSuivante();

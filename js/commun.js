@@ -16,7 +16,7 @@ const Commun = (() => {
     if (!("speechSynthesis" in window)) return;
     speechSynthesis.cancel();
     // On lit la version kana, en ne gardant que la première lecture (« なな・しち » → « なな »).
-    const u = new SpeechSynthesisUtterance(texte.split("・")[0]);
+    const u = new SpeechSynthesisUtterance(Logique.premiereLecture(texte));
     u.lang = "ja-JP";
     u.rate = 0.85;
     if (voixJaponaise) u.voice = voixJaponaise;
@@ -28,14 +28,7 @@ const Commun = (() => {
   }
 
   // --- Hasard ---
-  function melanger(tableau) {
-    const t = tableau.slice();
-    for (let i = t.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [t[i], t[j]] = [t[j], t[i]];
-    }
-    return t;
-  }
+  const melanger = tableau => Logique.melanger(tableau);
 
   // --- Sauvegarde locale (progression, réglages) ---
   const PREFIXE = "jeux-japonais:";

@@ -19,9 +19,8 @@
   let enAttente = false;
   let choixActuels = [];
 
-  const lectures = k => [...k.kun, ...k.on].join(" · ");
-  // Texte à prononcer : première lecture, sans les parenthèses (« おお(きい) » → « おおきい »).
-  const aPrononcer = k => (k.kun[0] || k.on[0] || "").replace(/[()]/g, "");
+  const lectures = Logique.lecturesKanji;
+  const aPrononcer = Logique.lectureAPrononcer;
 
   // --- Réglages ---
   function construireFiches() {
@@ -50,11 +49,6 @@
   const tousLesKanji = () => window.KANJI.flatMap(f => f.kanji.map(k => ({ ...k, fiche: f.id, lecon: f.lecon })));
 
   const cleStat = (k, mode) => mode + ":" + k.k;
-  function difficulte(q) {
-    const s = stats[cleStat(q.kanji, q.mode)];
-    if (!s) return 0.5;
-    return (s.rate + 1) / (s.vu + 2);
-  }
 
   function commencer(imposees) {
     const fiches = fichesChoisies();
@@ -73,16 +67,11 @@
     } else {
       liste = Commun.melanger(pool).map(k => ({ kanji: k, mode: modeDe() }));
       if (opts.priorite) {
-        liste = liste
-          .map(q => ({ q, poids: difficulte(q) + Math.random() * 0.3 }))
-          .sort((a, b) => b.poids - a.poids)
-          .map(x => x.q);
+        liste = Logique.trierParDifficulte(liste, q => stats[cleStat(q.kanji, q.mode)], Math.random, 0.3);
       }
       const nombre = document.querySelector("input[name=nombre]:checked").value;
       if (nombre !== "tout") {
-        const n = Number(nombre);
-        while (liste.length < n) liste = liste.concat(Commun.melanger(pool).map(k => ({ kanji: k, mode: modeDe() })));
-        liste = liste.slice(0, n);
+        liste = Logique.completer(liste, Number(nombre), Commun.melanger(pool).map(k => ({ kanji: k, mode: modeDe() })));
       }
       liste = Commun.melanger(liste);
     }
@@ -95,21 +84,14 @@
 
   // --- Questions ---
   function mauvaisesReponses(k, mode, nombre) {
-    const valeur = MODES[mode].reponse;
-    const exclues = new Set([valeur(k)]);
-    const sources = [
+    // Même fiche d'abord, puis même leçon, puis le reste (et tous les kanji si la sélection est petite).
+    const candidats = [
       Commun.melanger(pool.filter(p => p.fiche === k.fiche)),
       Commun.melanger(pool.filter(p => p.fiche !== k.fiche && p.lecon === k.lecon)),
       Commun.melanger(pool.filter(p => p.lecon !== k.lecon)),
       Commun.melanger(tousLesKanji())
     ].flat();
-    const resultat = [];
-    for (const p of sources) {
-      if (resultat.length >= nombre) break;
-      const v = valeur(p);
-      if (!exclues.has(v)) { exclues.add(v); resultat.push(p); }
-    }
-    return resultat;
+    return Logique.choisirDistracteurs(k, candidats, MODES[mode].reponse, nombre);
   }
 
   function poserQuestion() {
@@ -176,10 +158,7 @@
 
     enAttente = true;
     const cle = cleStat(k, mode);
-    const s = stats[cle] || { vu: 0, rate: 0 };
-    s.vu += 1;
-    if (!juste) s.rate += 1;
-    stats[cle] = s;
+    stats[cle] = Logique.enregistrer(stats[cle], juste);
     Commun.ecrire("kanji-stats", stats);
 
     if (juste) {

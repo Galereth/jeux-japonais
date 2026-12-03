@@ -33,14 +33,7 @@
   const sourceChoisie = () => [...document.querySelectorAll("#choix-source input:checked")].map(i => i.value);
   function majBouton() { $("btn-commencer").disabled = sourceChoisie().length === 0; }
 
-  // Les phrases entières ne tiennent pas sur une carte : on garde les mots courts.
-  function motsUtilisables(mots, t) {
-    return mots.filter(m => {
-      if (m.jp.length > 6 || m.fr.length > 26 || /[。？]/.test(m.jp)) return false;
-      if (t === "lecture") return m.jp !== m.kana && /[一-龯]/.test(m.jp);
-      return true;
-    });
-  }
+  const motsUtilisables = Logique.motsPourMemory;
 
   function construirePaires(source, nombre) {
     let candidats;
@@ -54,15 +47,7 @@
         : mots.map(m => ({ a: m.jp, aJp: true, b: m.fr, bJp: false, son: m.kana, fr: m.fr }));
     }
     // Pas deux cartes identiques sur le plateau (ex. deux mots qui se traduisent pareil).
-    const vus = new Set();
-    const choisies = [];
-    for (const c of Commun.melanger(candidats)) {
-      if (choisies.length >= nombre) break;
-      if (vus.has(c.a) || vus.has(c.b)) continue;
-      vus.add(c.a); vus.add(c.b);
-      choisies.push(c);
-    }
-    return choisies.map((c, i) => ({ ...c, id: i }));
+    return Logique.selectionnerPaires(Commun.melanger(candidats), nombre);
   }
 
   // --- Partie ---
@@ -141,7 +126,7 @@
     $("txt-coups").textContent = coups;
   }
 
-  const formatTemps = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  const formatTemps = Logique.formatTemps;
   function majTemps() { $("txt-temps").textContent = formatTemps(Math.floor((Date.now() - debut) / 1000)); }
 
   function terminer() {
@@ -149,7 +134,7 @@
     const secondes = Math.floor((Date.now() - debut) / 1000);
     const cle = `${type}-${paires.length}`;
     const ancien = records[cle];
-    const nouveau = !ancien || coups < ancien.coups || (coups === ancien.coups && secondes < ancien.secondes);
+    const nouveau = Logique.estNouveauRecord(ancien, coups, secondes);
     if (nouveau) { records[cle] = { coups, secondes }; Commun.ecrire("memory-records", records); }
 
     afficher("resultat");

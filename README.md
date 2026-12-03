@@ -22,12 +22,30 @@ Une fois le dépôt sur GitHub, on peut l'activer avec **GitHub Pages** (Setting
 - **Memory** (`jeux/memory/`) : retrouver les paires — mot japonais ↔ français, mot en kanji ↔ lecture en kana,
   ou kanji ↔ sens. 6, 8 ou 10 paires, avec coups, chrono et record gardé dans le navigateur.
 
+## Tests
+
+Les tests tournent automatiquement sur GitHub à chaque envoi (onglet **Actions**).
+En local, avec [Node.js](https://nodejs.org) installé :
+
+```bash
+npm test              # données + logique des jeux (aucune installation nécessaire)
+npm install           # une seule fois, pour les tests de bout en bout
+npx playwright install chromium
+npm run test:e2e      # joue une partie de chaque jeu, sur ordinateur et téléphone
+```
+
+- `tests/unit/donnees.test.js` : vérifie les fichiers de `data/` (champs remplis, lectures en kana, pas de doublons…).
+  **À lancer après avoir ajouté une leçon.**
+- `tests/unit/logique.test.js` : la logique des jeux (`js/logique.js`).
+- `tests/e2e/jeux.spec.js` : des parties complètes dans un vrai navigateur.
+
 ## Organisation
 
 ```
 index.html            page d'accueil
 css/style.css         style commun
-js/commun.js          audio japonais, mélange, sauvegarde
+js/logique.js         logique des jeux, sans affichage (testée)
+js/commun.js          audio japonais, sauvegarde
 data/vocabulaire.js   vocabulaire des fiches de cours, rangé par leçon
 data/kana.js          hiragana et katakana, rangés par groupe
 data/kanji.js         kanji des fiches de cours (lectures, sens, exemples)
@@ -48,4 +66,4 @@ Dans `data/vocabulaire.js`, ajouter un bloc :
 }
 ```
 
-Tous les jeux le prennent en compte automatiquement.
+Tous les jeux le prennent en compte automatiquement. Lancer ensuite `npm test` pour vérifier qu'il n'y a pas de faute.

@@ -43,12 +43,6 @@
       }))));
   }
 
-  function difficulte(q) {
-    const s = stats[q.id];
-    if (!s) return 0.5;
-    return (s.rate + 1) / (s.vu + 2);
-  }
-
   function commencer(imposees) {
     const groupes = coches("#choix-groupes input");
     const ecritures = coches("input[name=ecriture]");
@@ -63,17 +57,12 @@
     } else {
       liste = Commun.melanger(pool);
       if (opts.priorite) {
-        liste = liste
-          .map(q => ({ q, poids: difficulte(q) + Math.random() * 0.3 }))
-          .sort((a, b) => b.poids - a.poids)
-          .map(x => x.q);
+        liste = Logique.trierParDifficulte(liste, q => stats[q.id], Math.random, 0.3);
       }
       const nombre = document.querySelector("input[name=nombre]:checked").value;
       if (nombre !== "tout") {
-        const n = Number(nombre);
         // S'il y a moins de kana que de questions, on en repose certains.
-        while (liste.length < n) liste = liste.concat(Commun.melanger(pool));
-        liste = liste.slice(0, n);
+        liste = Logique.completer(liste, Number(nombre), Commun.melanger(pool));
       }
       liste = Commun.melanger(liste);
     }
@@ -91,17 +80,13 @@
 
   // --- Questions ---
   function mauvaisesReponses(q, nombre) {
-    // On évite les doublons de lecture (じ/ぢ se lisent tous les deux « ji »).
-    const exclues = new Set([q.r]);
+    // Même écriture, même groupe d'abord. Pas deux lectures identiques (じ/ぢ se lisent « ji »).
     const memeEcriture = pool.filter(p => p.ecriture === q.ecriture);
-    const memeGroupe = Commun.melanger(memeEcriture.filter(p => p.groupe === q.groupe));
-    const autres = Commun.melanger(memeEcriture.filter(p => p.groupe !== q.groupe));
-    const resultat = [];
-    for (const p of [...memeGroupe, ...autres]) {
-      if (resultat.length >= nombre) break;
-      if (!exclues.has(p.r)) { exclues.add(p.r); resultat.push(p); }
-    }
-    return resultat;
+    const candidats = [
+      ...Commun.melanger(memeEcriture.filter(p => p.groupe === q.groupe)),
+      ...Commun.melanger(memeEcriture.filter(p => p.groupe !== q.groupe))
+    ];
+    return Logique.choisirDistracteurs(q, candidats, p => p.r, nombre);
   }
 
   function poserQuestion() {
@@ -146,19 +131,14 @@
     }
   }
 
-  function normaliser(t) {
-    return t.trim().toLowerCase().replace(/[^a-z]/g, "");
-  }
-
   function repondre(choix) {
     if (enAttente) return;
     const q = questions[index];
     let juste;
 
     if (mode === "saisie") {
-      const tape = normaliser($("champ").value);
-      if (!tape) return;
-      juste = tape === q.r || q.alt.includes(tape);
+      if (!Logique.normaliserRomaji($("champ").value)) return;
+      juste = Logique.romajiAccepte(q, $("champ").value);
       $("champ").disabled = true;
       $("champ").className = juste ? "bon" : "mauvais";
     } else {
@@ -171,10 +151,7 @@
     }
 
     enAttente = true;
-    const s = stats[q.id] || { vu: 0, rate: 0 };
-    s.vu += 1;
-    if (!juste) s.rate += 1;
-    stats[q.id] = s;
+    stats[q.id] = Logique.enregistrer(stats[q.id], juste);
     Commun.ecrire("kana-stats", stats);
 
     if (juste) {

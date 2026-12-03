@@ -1,0 +1,13 @@
+{
+  "name": "jeux-japonais",
+  "private": true,
+  "description": "Jeux pour réviser mes cours de japonais",
+  "scripts": {
+    "test": "node --test \"tests/unit/*.test.js\"",
+    "test:e2e": "playwright test",
+    "test:tout": "npm test && npm run test:e2e"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0"
+  }
+}
