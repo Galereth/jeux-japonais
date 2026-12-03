@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flashcards — Jeux de japonais</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../css/style.css">
+</head>
+<body>
+  <main class="page">
+    <header class="entete">
+      <a href="../../index.html">← Tous les jeux</a>
+      <a href="#" id="lien-reglages" class="cache">Changer les réglages</a>
+    </header>
+
+    <!-- Écran 1 : réglages -->
+    <section id="ecran-reglages">
+      <h1><span class="hanko">単語</span>Flashcards</h1>
+      <p class="sous-titre">Choisis ce que tu veux réviser, puis retourne les cartes.</p>
+
+      <div class="panneau">
+        <h2>Leçons</h2>
+        <div class="choix" id="choix-lecons"></div>
+      </div>
+
+      <div class="panneau">
+        <h2>Sens des cartes</h2>
+        <div class="choix">
+          <label><input type="radio" name="sens" value="jp-fr" checked> Japonais → français</label>
+          <label><input type="radio" name="sens" value="fr-jp"> Français → japonais</label>
+        </div>
+      </div>
+
+      <div class="panneau">
+        <h2>Options</h2>
+        <div class="choix">
+          <label><input type="checkbox" id="opt-lecture"> Afficher la lecture en kana dès le recto</label>
+          <label><input type="checkbox" id="opt-priorite" checked> Les mots que je rate le plus d'abord</label>
+          <label><input type="checkbox" id="opt-audio" checked> Prononcer automatiquement</label>
+        </div>
+      </div>
+
+      <div class="panneau">
+        <h2>Nombre de cartes</h2>
+        <div class="choix">
+          <label><input type="radio" name="nombre" value="10"> 10</label>
+          <label><input type="radio" name="nombre" value="20" checked> 20</label>
+          <label><input type="radio" name="nombre" value="50"> 50</label>
+          <label><input type="radio" name="nombre" value="tout"> Tout</label>
+        </div>
+      </div>
+
+      <button class="btn-principal" id="btn-commencer">Commencer</button>
+    </section>
+
+    <!-- Écran 2 : les cartes -->
+    <section id="ecran-jeu" class="cache">
+      <div class="progression">
+        <span id="txt-progression">0 / 0</span>
+        <div class="barre"><div id="barre"></div></div>
+      </div>
+
+      <div class="scene">
+        <div class="carte" id="carte">
+          <div class="face recto">
+            <span class="badge" id="badge-recto"></span>
+            <button class="btn-audio" data-audio title="Écouter">🔊</button>
+            <div class="principal" id="recto-principal"></div>
+            <div class="lecture" id="recto-lecture"></div>
+            <div class="indice">Touche la carte pour la retourner</div>
+          </div>
+          <div class="face dos">
+            <span class="badge" id="badge-dos"></span>
+            <button class="btn-audio" data-audio title="Écouter">🔊</button>
+            <div class="principal" id="dos-principal"></div>
+            <div class="lecture" id="dos-lecture"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn-rate" id="btn-rate">✗ À revoir</button>
+        <button class="btn-su" id="btn-su">✓ Je savais</button>
+      </div>
+      <p class="raccourcis">Clavier : Espace pour retourner · ← à revoir · → je savais · A pour écouter</p>
+    </section>
+
+    <!-- Écran 3 : résultat -->
+    <section id="ecran-resultat" class="cache">
+      <div class="panneau resultat">
+        <h2>Série terminée !</h2>
+        <div class="score" id="score"></div>
+        <p id="txt-resultat"></p>
+        <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin-top:16px;">
+          <button class="btn-principal" id="btn-rejouer">Nouvelle série</button>
+          <button class="btn-secondaire" id="btn-revoir" >Revoir mes erreurs</button>
+        </div>
+        <ul class="liste-mots" id="liste-erreurs"></ul>
+      </div>
+    </section>
+  </main>
+
+  <script src="../../data/vocabulaire.js"></script>
+  <script src="../../js/commun.js"></script>
+  <script src="flashcards.js"></script>
+</body>
+</html>

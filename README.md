@@ -1,0 +1,41 @@
+# Jeux de japonais
+
+Petits jeux pour réviser le vocabulaire et les kanji de mes cours de japonais, leçon par leçon.
+
+## Utiliser le site
+
+Ouvrir `index.html` dans un navigateur (double-clic) : aucun serveur ni installation nécessaire.
+Une fois le dépôt sur GitHub, on peut l'activer avec **GitHub Pages** (Settings → Pages → branche `main`) pour l'avoir en ligne.
+
+## Jeux
+
+- **Flashcards** (`jeux/flashcards/`) : vocabulaire des leçons 1 à 3, dans les deux sens, avec prononciation audio.
+  Les mots ratés reviennent dans la série et sont proposés en priorité les fois suivantes (progression gardée dans le navigateur).
+
+À venir : quiz de kana, kanji, memory.
+
+## Organisation
+
+```
+index.html            page d'accueil
+css/style.css         style commun
+js/commun.js          audio japonais, mélange, sauvegarde
+data/vocabulaire.js   vocabulaire des fiches de cours, rangé par leçon
+jeux/<nom-du-jeu>/    un dossier par jeu
+```
+
+## Ajouter une leçon
+
+Dans `data/vocabulaire.js`, ajouter un bloc :
+
+```js
+{
+  lecon: 4,
+  titre: "Leçon 4 — …",
+  mots: [
+    { jp: "猫", kana: "ねこ", fr: "Chat" },
+  ]
+}
+```
+
+Tous les jeux le prennent en compte automatiquement.
