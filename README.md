@@ -12,7 +12,10 @@ Une fois le dépôt sur GitHub, on peut l'activer avec **GitHub Pages** (Setting
 - **Flashcards** (`jeux/flashcards/`) : vocabulaire des leçons 1 à 3, dans les deux sens, avec prononciation audio.
   Les mots ratés reviennent dans la série et sont proposés en priorité les fois suivantes (progression gardée dans le navigateur).
 
-À venir : quiz de kana, kanji, memory.
+- **Quiz de kana** (`jeux/quiz-kana/`) : hiragana et/ou katakana — kana de base, avec ゛/゜, combinés.
+  Trois modes : kana → rōmaji en QCM, kana → rōmaji à taper (shi/si, tsu/tu… acceptés), rōmaji → kana en QCM.
+
+À venir : kanji, memory.
 
 ## Organisation
 
@@ -21,6 +24,7 @@ index.html            page d'accueil
 css/style.css         style commun
 js/commun.js          audio japonais, mélange, sauvegarde
 data/vocabulaire.js   vocabulaire des fiches de cours, rangé par leçon
+data/kana.js          hiragana et katakana, rangés par groupe
 jeux/<nom-du-jeu>/    un dossier par jeu
 ```
 

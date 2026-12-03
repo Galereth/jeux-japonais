@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quiz de kana — Jeux de japonais</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../css/style.css">
+</head>
+<body>
+  <main class="page">
+    <header class="entete">
+      <a href="../../index.html">← Tous les jeux</a>
+      <a href="#" id="lien-reglages" class="cache">Changer les réglages</a>
+    </header>
+
+    <!-- Écran 1 : réglages -->
+    <section id="ecran-reglages">
+      <h1><span class="hanko">かな</span>Quiz de kana</h1>
+      <p class="sous-titre">Un kana s'affiche : retrouve sa lecture. Ou l'inverse !</p>
+
+      <div class="panneau">
+        <h2>Écriture</h2>
+        <div class="choix">
+          <label><input type="checkbox" name="ecriture" value="hira" checked> Hiragana <span class="compte jp">あいう</span></label>
+          <label><input type="checkbox" name="ecriture" value="kata"> Katakana <span class="compte jp">アイウ</span></label>
+        </div>
+      </div>
+
+      <div class="panneau">
+        <h2>Groupes</h2>
+        <div class="choix" id="choix-groupes"></div>
+      </div>
+
+      <div class="panneau">
+        <h2>Type de question</h2>
+        <div class="choix">
+          <label><input type="radio" name="mode" value="qcm" checked> Kana → rōmaji (4 choix)</label>
+          <label><input type="radio" name="mode" value="saisie"> Kana → rōmaji (je tape la réponse)</label>
+          <label><input type="radio" name="mode" value="inverse"> Rōmaji → kana (4 choix)</label>
+        </div>
+      </div>
+
+      <div class="panneau">
+        <h2>Options</h2>
+        <div class="choix">
+          <label><input type="radio" name="nombre" value="20" checked> 20 questions</label>
+          <label><input type="radio" name="nombre" value="40"> 40 questions</label>
+          <label><input type="radio" name="nombre" value="tout"> Tous les kana choisis</label>
+        </div>
+        <div class="choix" style="margin-top:8px">
+          <label><input type="checkbox" id="opt-priorite" checked> Les kana que je rate le plus d'abord</label>
+          <label><input type="checkbox" id="opt-audio" checked> Prononcer après chaque réponse</label>
+        </div>
+      </div>
+
+      <button class="btn-principal" id="btn-commencer">Commencer</button>
+    </section>
+
+    <!-- Écran 2 : quiz -->
+    <section id="ecran-jeu" class="cache">
+      <div class="progression">
+        <span id="txt-progression">0 / 0</span>
+        <div class="barre"><div id="barre"></div></div>
+        <span id="txt-serie" title="Bonnes réponses d'affilée"></span>
+      </div>
+
+      <div class="panneau question">
+        <button class="btn-audio" id="btn-audio" title="Écouter">🔊</button>
+        <div class="kana-question" id="question"></div>
+        <div class="retour" id="retour"></div>
+      </div>
+
+      <div class="reponses" id="reponses"></div>
+
+      <form class="saisie cache" id="form-saisie" autocomplete="off">
+        <input type="text" id="champ" placeholder="Tape la lecture en rōmaji…" autocapitalize="off" spellcheck="false">
+        <button class="btn-principal" type="submit">Valider</button>
+      </form>
+
+      <button class="btn-principal suivant cache" id="btn-suivant">Suivant →</button>
+      <p class="raccourcis" id="aide-clavier"></p>
+    </section>
+
+    <!-- Écran 3 : résultat -->
+    <section id="ecran-resultat" class="cache">
+      <div class="panneau resultat">
+        <h2>Quiz terminé !</h2>
+        <div class="score" id="score"></div>
+        <p id="txt-resultat"></p>
+        <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin-top:16px;">
+          <button class="btn-principal" id="btn-rejouer">Nouveau quiz</button>
+          <button class="btn-secondaire" id="btn-revoir">Revoir mes erreurs</button>
+        </div>
+        <ul class="liste-mots" id="liste-erreurs"></ul>
+      </div>
+    </section>
+  </main>
+
+  <script src="../../data/kana.js"></script>
+  <script src="../../js/commun.js"></script>
+  <script src="quiz-kana.js"></script>
+</body>
+</html>
