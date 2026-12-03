@@ -181,17 +181,29 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .reponses { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .reponse {
   position: relative;
+  display: flex; align-items: center; justify-content: center;
+  min-height: 72px;
   background: var(--carte);
   border: 1px solid var(--trait);
   font-size: 1.5rem;
-  padding: 18px 12px;
+  padding: 14px 48px;
+  color: var(--encre);
 }
-.reponse.jp { font-size: 2.2rem; padding: 12px; }
-.reponse:hover:not(:disabled) { border-color: var(--rouge); }
+.reponse.jp { font-size: 2.2rem; min-height: 84px; }
+.reponse:hover:not(:disabled) { border-color: var(--rouge); background: #fff; }
 .reponse:disabled { opacity: 1; cursor: default; }
 .reponse.bon { background: var(--vert-clair); border-color: var(--vert); color: var(--vert); }
 .reponse.mauvais { background: var(--rouge-clair); border-color: var(--rouge); color: var(--rouge); }
-.reponse .touche { position: absolute; top: 6px; left: 10px; font-size: .75rem; color: var(--gris); font-family: system-ui, sans-serif; }
+.reponse .touche {
+  position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+  width: 26px; height: 26px; border-radius: 7px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--papier); border: 1px solid var(--trait);
+  font: 600 .8rem system-ui, sans-serif; color: var(--gris);
+}
+.reponse.bon .touche { border-color: var(--vert); color: var(--vert); background: #fff; }
+.reponse.mauvais .touche { border-color: var(--rouge); color: var(--rouge); background: #fff; }
+@media (hover: none) { .reponse .touche { display: none; } }
 
 .saisie { display: flex; gap: 10px; }
 .saisie input {
