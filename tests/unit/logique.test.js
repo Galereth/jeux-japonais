@@ -253,3 +253,54 @@ test.describe("compteurs", () => {
     assert.ok(L.piegesCompteur(nin, 2, CHIFFRES).includes("ににん"));
   });
 });
+
+test.describe("révision du jour", () => {
+  test.it("donne la date du jour au format AAAA-MM-JJ, en heure locale", () => {
+    assert.equal(L.dateDuJour(new Date(2026, 0, 5, 23, 59)), "2026-01-05");
+    assert.equal(L.dateDuJour(new Date(2026, 11, 31, 0, 1)), "2026-12-31");
+  });
+
+  test.it("compte les jours entre deux dates, y compris d'une année à l'autre et au changement d'heure", () => {
+    assert.equal(L.joursEntre("2026-12-03", "2026-12-04"), 1);
+    assert.equal(L.joursEntre("2026-12-31", "2027-01-01"), 1);
+    assert.equal(L.joursEntre("2026-03-28", "2026-03-30"), 2);
+    assert.equal(L.joursEntre("2026-12-04", "2026-12-03"), -1);
+  });
+
+  test.it("série : premier jour, jour suivant, même jour, jour sauté", () => {
+    const j1 = L.majSerie(null, "2026-12-03");
+    assert.deepEqual(j1, { dernier: "2026-12-03", serie: 1 });
+    const j2 = L.majSerie(j1, "2026-12-04");
+    assert.deepEqual(j2, { dernier: "2026-12-04", serie: 2 });
+    assert.deepEqual(L.majSerie(j2, "2026-12-04"), j2, "deux révisions le même jour comptent pour un jour");
+    assert.deepEqual(L.majSerie(j2, "2026-12-06"), { dernier: "2026-12-06", serie: 1 }, "un jour sauté remet à 1");
+  });
+
+  test.it("série affichée : gardée jusqu'au lendemain, perdue ensuite", () => {
+    const etat = { dernier: "2026-12-03", serie: 5 };
+    assert.equal(L.serieEnCours(etat, "2026-12-03"), 5);
+    assert.equal(L.serieEnCours(etat, "2026-12-04"), 5);
+    assert.equal(L.serieEnCours(etat, "2026-12-05"), 0);
+    assert.equal(L.serieEnCours(null, "2026-12-05"), 0);
+  });
+
+  test.it("repartir pioche tour à tour dans chaque sujet", () => {
+    assert.deepEqual(L.repartir([[1, 2, 3, 4], ["a"], ["x", "y"]], 6), [1, "a", "x", 2, "y", 3]);
+    assert.deepEqual(L.repartir([[1, 2], []], 5), [1, 2], "s'arrête quand tout est épuisé");
+    assert.deepEqual(L.repartir([], 3), []);
+  });
+
+  test.it("repartir ne modifie pas les listes données", () => {
+    const a = [1, 2, 3];
+    L.repartir([a], 2);
+    assert.deepEqual(a, [1, 2, 3]);
+  });
+
+  test.it("« à revoir » : raté et pas encore rattrapé", () => {
+    assert.ok(!L.estARevoir(undefined), "jamais vu");
+    assert.ok(!L.estARevoir({ vu: 3, rate: 0 }), "toujours réussi");
+    assert.ok(L.estARevoir({ vu: 1, rate: 1 }));
+    assert.ok(L.estARevoir({ vu: 3, rate: 1 }));
+    assert.ok(!L.estARevoir({ vu: 6, rate: 1 }), "rattrapé depuis");
+  });
+});

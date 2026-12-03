@@ -1,0 +1,311 @@
+(() => {
+  const $ = id => document.getElementById(id);
+  const melanger = Commun.melanger;
+
+  // Les statistiques sont celles des jeux : réviser ici compte aussi pour eux, et inversement.
+  const STOCKS = {
+    vocab: "flashcards-stats",
+    kana: "kana-stats",
+    kanji: "kanji-stats",
+    compteurs: "compteurs-stats"
+  };
+  const stats = Object.fromEntries(Object.entries(STOCKS).map(([s, cle]) => [s, Commun.lire(cle, {})]));
+
+  const SUJETS = [
+    { id: "vocab", nom: "Vocabulaire", emoji: "単語" },
+    { id: "kana", nom: "Kana", emoji: "かな" },
+    { id: "kanji", nom: "Kanji", emoji: "漢字" },
+    { id: "compteurs", nom: "Compteurs", emoji: "何匹" }
+  ];
+
+  const reglages = Commun.lire("revision-reglages", { sujets: SUJETS.map(s => s.id) });
+  let etatSerie = Commun.lire("revision-serie", null);
+
+  let questions = [];
+  let index = 0, bonnes = 0, serie = 0;
+  let erreurs = [];
+  let enAttente = false;
+  let opts = {};
+
+  // --- Éléments révisables de chaque sujet : { sujet, cle, fabriquer() } ---
+  function elementsVocab() {
+    const mots = window.VOCABULAIRE.flatMap(l => l.mots
+      .filter(m => m.jp.length <= 10 && !/[。？]/.test(m.jp))
+      .map(m => ({ ...m, lecon: l.lecon, cle: l.lecon + "|" + m.jp + "|" + m.kana })));
+    return mots.map(m => ({
+      sujet: "vocab", cle: m.cle,
+      fabriquer: () => {
+        const memeLecon = melanger(mots.filter(x => x.lecon === m.lecon));
+        const pieges = Logique.choisirDistracteurs(m, memeLecon, x => x.fr, 3);
+        return {
+          consigne: "Que veut dire ce mot ?",
+          texte: m.jp, jp: true,
+          choix: melanger([m, ...pieges]).map(x => ({ texte: x.fr, juste: x === m })),
+          info: `<div class="jp">${m.jp}</div><div class="jp lect">${m.kana}</div><div>${m.fr}</div>`,
+          son: m.kana, resume: [m.jp + (m.kana !== m.jp ? `  ${m.kana}` : ""), m.fr]
+        };
+      }
+    }));
+  }
+
+  function elementsKana() {
+    const tous = window.KANA.flatMap(g => g.kana.flatMap(k => ["hira", "kata"].map(e => ({
+      car: k[e], r: k.r, lecture: k.hira, ecriture: e, groupe: g.id, cle: e + ":" + k[e]
+    }))));
+    // Les hiragana de base, plus tout kana déjà travaillé dans le quiz.
+    const retenus = tous.filter(k => (k.ecriture === "hira" && k.groupe === "base") || stats.kana[k.cle]);
+    return retenus.map(k => ({
+      sujet: "kana", cle: k.cle,
+      fabriquer: () => {
+        const memeEcriture = tous.filter(x => x.ecriture === k.ecriture);
+        const candidats = [...melanger(memeEcriture.filter(x => x.groupe === k.groupe)), ...melanger(memeEcriture)];
+        const pieges = Logique.choisirDistracteurs(k, candidats, x => x.r, 3);
+        return {
+          consigne: k.ecriture === "hira" ? "Comment se lit ce hiragana ?" : "Comment se lit ce katakana ?",
+          texte: k.car, jp: true, grand: true,
+          choix: melanger([k, ...pieges]).map(x => ({ texte: x.r, juste: x === k })),
+          info: `<div class="jp">${k.car}</div><div>se lit « ${k.r} »</div>`,
+          son: k.lecture, resume: [k.car, k.r]
+        };
+      }
+    }));
+  }
+
+  function elementsKanji() {
+    const tous = window.KANJI.flatMap(f => f.kanji.map(k => ({ ...k, fiche: f.id })));
+    const MODES = {
+      sens: { consigne: "Que signifie ce kanji ?", valeur: k => k.sens },
+      lecture: { consigne: "Comment se lit ce kanji ?", valeur: k => Logique.lecturesKanji(k) }
+    };
+    return tous.flatMap(k => Object.entries(MODES).map(([mode, m]) => ({
+      sujet: "kanji", cle: mode + ":" + k.k,
+      fabriquer: () => {
+        const candidats = [...melanger(tous.filter(x => x.fiche === k.fiche)), ...melanger(tous)];
+        const pieges = Logique.choisirDistracteurs(k, candidats, m.valeur, 3);
+        const ex = k.ex.filter(([mot]) => mot !== k.k).map(([mot, l, fr]) => `${mot}（${l}）${fr}`).join(" · ");
+        return {
+          consigne: m.consigne,
+          texte: k.k, jp: true, grand: true,
+          choix: melanger([k, ...pieges]).map(x => ({ texte: m.valeur(x), juste: x === k, jp: mode === "lecture" })),
+          info: `<div class="jp">${k.k}　${Logique.lecturesKanji(k)}</div><div>${k.sens}</div>${ex ? `<div class="lect jp">${ex}</div>` : ""}`,
+          son: Logique.lectureAPrononcer(k), resume: [`${k.k}  ${Logique.lecturesKanji(k)}`, k.sens]
+        };
+      }
+    })));
+  }
+
+  function elementsCompteurs() {
+    const { COMPTEURS, CHIFFRES } = window;
+    return COMPTEURS.flatMap(c => c.lectures.map((bonne, i) => {
+      const n = i + 1;
+      const expr = CHIFFRES[i][0] + c.k;
+      return {
+        sujet: "compteurs", cle: `lecture:${c.id}:${n}`,
+        fabriquer: () => {
+          const autres = melanger(c.lectures.filter((_, k) => k !== i));
+          const pieges = Logique.choisirDistracteurs(bonne, [...melanger(Logique.piegesCompteur(c, n, CHIFFRES)), ...autres], x => x, 3);
+          const irr = Logique.estIrreguliere(c, n, CHIFFRES)
+            ? `<div class="note-irr">⚠️ Lecture irrégulière : pas « ${Logique.lectureNaive(c, n, CHIFFRES)} » mais « ${bonne} ».</div>` : "";
+          return {
+            consigne: `Comment se lit ce nombre de ${c.nom.toLowerCase()} ?`,
+            texte: expr, jp: true, grand: true,
+            choix: melanger([bonne, ...pieges]).map(l => ({ texte: l, juste: l === bonne, jp: true })),
+            info: `<div class="jp">${expr}</div><div class="jp lect">${bonne}</div>${irr}`,
+            son: bonne, resume: [`${expr}  ${bonne}`, `${n} — ${c.nom.toLowerCase()}`]
+          };
+        }
+      };
+    }));
+  }
+
+  const FABRIQUES = { vocab: elementsVocab, kana: elementsKana, kanji: elementsKanji, compteurs: elementsCompteurs };
+  const elements = Object.fromEntries(SUJETS.map(s => [s.id, FABRIQUES[s.id]()]));
+
+  // --- Bilan ---
+  function aRevoir(sujet) {
+    return elements[sujet].filter(e => Logique.estARevoir(stats[sujet][e.cle])).length;
+  }
+
+  function afficherBilan() {
+    const aujourdhui = Logique.dateDuJour();
+    const faite = etatSerie && etatSerie.dernier === aujourdhui;
+    $("b-serie").textContent = Logique.serieEnCours(etatSerie, aujourdhui);
+    $("b-jour").textContent = faite ? "✓" : "…";
+    $("b-jour-txt").textContent = faite ? "révision faite aujourd'hui" : "pas encore faite aujourd'hui";
+    $("b-arevoir").textContent = SUJETS.reduce((t, s) => t + aRevoir(s.id), 0);
+
+    const zone = $("choix-sujets");
+    zone.innerHTML = "";
+    SUJETS.forEach(s => {
+      const n = aRevoir(s.id);
+      const label = document.createElement("label");
+      const coche = reglages.sujets.includes(s.id) ? "checked" : "";
+      label.innerHTML = `<input type="checkbox" value="${s.id}" ${coche}> <span class="jp">${s.emoji}</span> ${s.nom} <span class="compte">${n ? `${n} à revoir` : "rien en retard"}</span>`;
+      zone.appendChild(label);
+    });
+    majBouton();
+  }
+
+  const sujetsChoisis = () => [...document.querySelectorAll("#choix-sujets input:checked")].map(i => i.value);
+  function majBouton() { $("btn-commencer").disabled = sujetsChoisis().length === 0; }
+
+  // --- Révision ---
+  function commencer(imposees) {
+    const sujets = sujetsChoisis();
+    opts = { audio: $("opt-audio").checked };
+    Commun.ecrire("revision-reglages", { sujets });
+
+    if (imposees) {
+      questions = melanger(imposees).map(q => ({ ...q, ...q.element.fabriquer() }));
+    } else {
+      const total = Number(document.querySelector("input[name=nombre]:checked").value);
+      // Dans chaque sujet : d'abord tout ce qui est « à revoir », puis le reste, chacun trié par difficulté.
+      const listes = melanger(sujets).map(s => {
+        const statDe = e => stats[s][e.cle];
+        const enRetard = elements[s].filter(e => Logique.estARevoir(statDe(e)));
+        const reste = elements[s].filter(e => !Logique.estARevoir(statDe(e)));
+        return [
+          ...Logique.trierParDifficulte(melanger(enRetard), statDe, Math.random, 0.2),
+          ...Logique.trierParDifficulte(melanger(reste), statDe, Math.random, 0.2)
+        ];
+      });
+      questions = melanger(Logique.repartir(listes, total)).map(e => ({ element: e, ...e.fabriquer() }));
+    }
+    index = 0; bonnes = 0; serie = 0; erreurs = [];
+    afficher("jeu");
+    poserQuestion();
+  }
+
+  function poserQuestion() {
+    if (index >= questions.length) return terminer();
+    const q = questions[index];
+    enAttente = false;
+
+    $("retour").textContent = "";
+    $("retour").className = "retour";
+    $("info").classList.add("cache");
+    $("btn-suivant").classList.add("cache");
+    $("btn-audio").classList.add("cache");
+    $("txt-progression").textContent = `${index + 1} / ${questions.length}`;
+    $("barre").style.width = (100 * index / questions.length) + "%";
+    $("txt-serie").textContent = serie >= 3 ? `🔥 ${serie}` : "";
+
+    const sujet = SUJETS.find(s => s.id === q.element.sujet);
+    $("sujet").textContent = sujet.nom;
+    $("consigne").textContent = q.consigne;
+    $("question").textContent = q.texte;
+    $("question").className = "kana-question" + (q.jp ? " jp" : "") + (q.grand ? "" : " moyen");
+
+    const zone = $("reponses");
+    zone.innerHTML = "";
+    q.choix.forEach((c, i) => {
+      const b = document.createElement("button");
+      b.className = "reponse" + (c.jp ? " jp lecture-seule" : " texte");
+      b.innerHTML = `<span class="touche">${i + 1}</span><span></span>`;
+      b.lastChild.textContent = c.texte;
+      b.addEventListener("click", () => repondre(i));
+      zone.appendChild(b);
+    });
+  }
+
+  function repondre(i) {
+    if (enAttente) return;
+    const q = questions[index];
+    const juste = q.choix[i].juste;
+    [...$("reponses").children].forEach((b, k) => {
+      b.disabled = true;
+      if (q.choix[k].juste) b.classList.add("bon");
+      else if (k === i) b.classList.add("mauvais");
+    });
+    enAttente = true;
+
+    const { sujet, cle } = q.element;
+    stats[sujet][cle] = Logique.enregistrer(stats[sujet][cle], juste);
+    Commun.ecrire(STOCKS[sujet], stats[sujet]);
+
+    if (juste) {
+      bonnes += 1; serie += 1;
+      $("retour").textContent = "✓ Bravo !";
+      $("retour").className = "retour bon";
+    } else {
+      serie = 0;
+      if (!erreurs.includes(q)) erreurs.push(q);
+      $("retour").textContent = "✗ Pas tout à fait…";
+      $("retour").className = "retour mauvais";
+    }
+    $("txt-serie").textContent = serie >= 3 ? `🔥 ${serie}` : "";
+    $("info").innerHTML = q.info;
+    $("info").classList.remove("cache");
+    $("btn-audio").classList.toggle("cache", !Commun.audioDisponible());
+    $("btn-audio").onclick = () => Commun.prononcer(q.son);
+    if (opts.audio) Commun.prononcer(q.son);
+
+    $("btn-suivant").classList.remove("cache");
+    $("btn-suivant").focus({ preventScroll: true });
+  }
+
+  function suivant() {
+    if (!enAttente) return;
+    index += 1;
+    poserQuestion();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function terminer() {
+    const aujourdhui = Logique.dateDuJour();
+    const avant = Logique.serieEnCours(etatSerie, aujourdhui);
+    etatSerie = Logique.majSerie(etatSerie, aujourdhui);
+    Commun.ecrire("revision-serie", etatSerie);
+
+    afficher("resultat");
+    $("score").textContent = `${bonnes} / ${questions.length}`;
+    const pct = questions.length ? Math.round(100 * bonnes / questions.length) : 0;
+    $("txt-resultat").textContent =
+      pct === 100 ? "Sans faute ! 完璧！" :
+      pct >= 80 ? `${pct} % de bonnes réponses. よくできました！` :
+      pct >= 50 ? `${pct} % de bonnes réponses. がんばって！` :
+      `${pct} % de bonnes réponses. Ces questions reviendront dans les prochaines révisions.`;
+    const n = etatSerie.serie;
+    $("txt-serie-jours").textContent = n > avant
+      ? (n === 1 ? "🔥 Premier jour de révision. À demain !" : `🔥 ${n} jours de révision d'affilée !`)
+      : `🔥 ${n} jour${n > 1 ? "s" : ""} d'affilée (déjà compté aujourd'hui).`;
+
+    const liste = $("liste-erreurs");
+    liste.innerHTML = "";
+    erreurs.forEach(q => {
+      const li = document.createElement("li");
+      li.innerHTML = "<span></span><span></span>";
+      li.children[0].textContent = q.resume[0];
+      li.children[1].textContent = q.resume[1];
+      liste.appendChild(li);
+    });
+    $("btn-revoir").classList.toggle("cache", erreurs.length === 0);
+  }
+
+  function afficher(ecran) {
+    ["reglages", "jeu", "resultat"].forEach(e => $("ecran-" + e).classList.toggle("cache", e !== ecran));
+    $("lien-reglages").classList.toggle("cache", ecran === "reglages");
+    if (ecran === "reglages") afficherBilan();
+  }
+
+  // --- Événements ---
+  $("choix-sujets").addEventListener("change", majBouton);
+  $("btn-commencer").addEventListener("click", () => commencer());
+  $("btn-revoir").addEventListener("click", () => commencer(erreurs.slice()));
+  $("btn-suivant").addEventListener("click", suivant);
+  $("lien-reglages").addEventListener("click", e => { e.preventDefault(); afficher("reglages"); });
+
+  document.addEventListener("keydown", e => {
+    if ($("ecran-jeu").classList.contains("cache")) return;
+    if (!enAttente && ["1", "2", "3", "4"].includes(e.key)) {
+      const i = Number(e.key) - 1;
+      if (i < questions[index].choix.length) repondre(i);
+    } else if (e.key === "Enter" && enAttente) {
+      e.preventDefault();
+      suivant();
+    }
+  });
+
+  if (!Commun.audioDisponible()) $("opt-audio").closest("label").classList.add("cache");
+  afficherBilan();
+})();

@@ -156,11 +156,57 @@
     return [...new Set(pieges)].filter(p => p !== juste && possible(p));
   }
 
+  // --- Révision du jour ---
+  // Date du jour au format AAAA-MM-JJ, en heure locale.
+  function dateDuJour(d = new Date()) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+
+  // Nombre de jours entre deux dates AAAA-MM-JJ (b - a).
+  function joursEntre(a, b) {
+    const enJours = s => { const [y, m, j] = s.split("-").map(Number); return Date.UTC(y, m - 1, j) / 86400000; };
+    return Math.round(enJours(b) - enJours(a));
+  }
+
+  // Série de jours de révision d'affilée, mise à jour quand on finit la révision `aujourdhui`.
+  function majSerie(etat, aujourdhui) {
+    if (!etat || !etat.dernier) return { dernier: aujourdhui, serie: 1 };
+    const ecart = joursEntre(etat.dernier, aujourdhui);
+    if (ecart <= 0) return { ...etat };
+    return { dernier: aujourdhui, serie: ecart === 1 ? etat.serie + 1 : 1 };
+  }
+
+  // Série à afficher avant de réviser : elle est perdue si le dernier jour date d'avant-hier ou plus.
+  function serieEnCours(etat, aujourdhui) {
+    if (!etat || !etat.dernier) return 0;
+    return joursEntre(etat.dernier, aujourdhui) <= 1 ? etat.serie : 0;
+  }
+
+  // Prend `total` éléments en piochant tour à tour dans chaque liste (déjà triées par priorité),
+  // pour mélanger les sujets même si l'un d'eux a beaucoup plus d'éléments.
+  function repartir(listes, total) {
+    const files = listes.map(l => l.slice()).filter(l => l.length);
+    const resultat = [];
+    while (resultat.length < total && files.some(f => f.length)) {
+      for (const f of files) {
+        if (resultat.length >= total) break;
+        if (f.length) resultat.push(f.shift());
+      }
+    }
+    return resultat;
+  }
+
+  // Un élément est « à revoir » s'il a été raté au moins une fois et pas encore bien rattrapé.
+  function estARevoir(stat) {
+    return !!stat && stat.rate > 0 && difficulte(stat) >= 0.4;
+  }
+
   const Logique = {
     melanger, difficulte, enregistrer, trierParDifficulte, completer, choisirDistracteurs,
     normaliserRomaji, romajiAccepte, lecturesKanji, lectureAPrononcer, premiereLecture,
     motsPourMemory, selectionnerPaires, positionCarteRatee, formatTemps, estNouveauRecord,
-    lectureCompteur, lectureNaive, estIrreguliere, piegesCompteur
+    lectureCompteur, lectureNaive, estIrreguliere, piegesCompteur,
+    dateDuJour, joursEntre, majSerie, serieEnCours, repartir, estARevoir
   };
 
   if (typeof module !== "undefined" && module.exports) module.exports = Logique;

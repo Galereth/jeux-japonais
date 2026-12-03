@@ -9,6 +9,10 @@ Une fois le dépôt sur GitHub, on peut l'activer avec **GitHub Pages** (Setting
 
 ## Jeux
 
+- **Révision du jour** (`jeux/revision/`) : 10, 15 ou 25 questions tirées de tous les jeux (vocabulaire, kana, kanji,
+  compteurs), en commençant par ce qui est « à revoir ». Les résultats comptent aussi pour les jeux, et inversement.
+  Série de jours d'affilée affichée sur l'accueil.
+
 - **Flashcards** (`jeux/flashcards/`) : vocabulaire des leçons 1 à 3, dans les deux sens, avec prononciation audio.
   Les mots ratés reviennent dans la série et sont proposés en priorité les fois suivantes (progression gardée dans le navigateur).
 

@@ -12,18 +12,19 @@ test.afterEach(async ({}, testInfo) => {
   expect(testInfo.erreurs, "erreurs JavaScript dans la page").toEqual([]);
 });
 
-test("l'accueil mène aux cinq jeux", async ({ page }) => {
+test("l'accueil mène à tous les jeux et à la révision", async ({ page }) => {
   await page.goto("/");
   const jeux = [
     ["Flashcards", "Flashcards"],
     ["Quiz de kana", "Quiz de kana"],
     ["Quiz de kanji", "Quiz de kanji"],
     ["Memory", "Memory"],
-    ["Compteurs", "Compteurs"]
+    ["Compteurs", "Compteurs"],
+    ["Révision du jour", "Révision du jour"]
   ];
   for (const [tuile, titre] of jeux) {
     await page.goto("/");
-    await page.locator("a.tuile", { hasText: tuile }).click();
+    await page.locator("a.tuile, a.bandeau-revision", { hasText: tuile }).click();
     await expect(page.locator("h1")).toContainText(titre);
   }
 });
@@ -169,4 +170,41 @@ test("compteurs : 10 questions, la bonne réponse est toujours unique", async ({
     await page.getByRole("button", { name: "Suivant" }).click();
   }
   await expect(page.locator("#ecran-resultat")).toBeVisible();
+});
+
+test("révision du jour : une erreur au quiz de kana remonte dans la révision, et la série démarre", async ({ page }) => {
+  // Une erreur volontaire sur la première question du quiz de kana.
+  await page.goto("/jeux/quiz-kana/");
+  await page.getByRole("button", { name: "Commencer" }).click();
+  const r = await bonneLecture(page);
+  const rate = await page.locator("#question").innerText();
+  await autreReponse(page, r).click();
+  await expect(page.getByRole("button", { name: "Suivant" })).toBeVisible();
+
+  // Le bilan de la révision le signale.
+  await page.goto("/jeux/revision/");
+  await expect(page.locator("#b-serie")).toHaveText("0");
+  await expect(page.locator("#b-arevoir")).toHaveText("1");
+  await expect(page.locator("#choix-sujets")).toContainText("1 à revoir");
+
+  // Révision express : uniquement les kana, le kana raté doit être posé.
+  for (const sujet of ["Vocabulaire", "Kanji", "Compteurs"]) await page.locator("#choix-sujets label", { hasText: sujet }).click();
+  await page.getByText("Express").click();
+  await page.getByRole("button", { name: "Commencer la révision" }).click();
+
+  const vus = [];
+  for (let i = 0; i < 10; i++) {
+    vus.push(await page.locator("#question").innerText());
+    await expect(page.locator("#sujet")).toHaveText("Kana");
+    await reponse(page, await bonneLecture(page)).click();
+    await expect(page.locator("#retour")).toContainText("✓");
+    await page.getByRole("button", { name: "Suivant" }).click();
+  }
+  expect(vus).toContain(rate);
+  await expect(page.locator("#score")).toHaveText("10 / 10");
+  await expect(page.locator("#txt-serie-jours")).toContainText("Premier jour");
+
+  // L'accueil affiche la série.
+  await page.goto("/");
+  await expect(page.locator("#bandeau-texte")).toContainText("Faite aujourd'hui");
 });

@@ -6,12 +6,21 @@
   <title>Jeux de japonais</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=6">
+  <link rel="stylesheet" href="css/style.css?v=7">
 </head>
 <body>
   <main class="page">
     <h1><span class="hanko">遊</span>Jeux de japonais</h1>
     <p class="sous-titre">Réviser le vocabulaire et les kanji de mes cours, leçon par leçon.</p>
+
+    <a class="bandeau-revision" href="jeux/revision/index.html">
+      <span class="kanji">復習</span>
+      <span>
+        <h2>Révision du jour</h2>
+        <p id="bandeau-texte">Un peu de tout, en commençant par ce que tu rates le plus.</p>
+      </span>
+      <span class="fleche">→</span>
+    </a>
 
     <div class="grille">
       <a class="tuile" href="jeux/flashcards/index.html">
@@ -46,5 +55,18 @@
       </a>
     </div>
   </main>
+  <script src="js/logique.js?v=7"></script>
+  <script>
+    // Rappel de la série de révision sur l'accueil.
+    try {
+      const etat = JSON.parse(localStorage.getItem("jeux-japonais:revision-serie") || "null");
+      const aujourdhui = Logique.dateDuJour();
+      const serie = Logique.serieEnCours(etat, aujourdhui);
+      const jours = n => `${n} jour${n > 1 ? "s" : ""}`;
+      const texte = document.getElementById("bandeau-texte");
+      if (etat && etat.dernier === aujourdhui) texte.textContent = `✓ Faite aujourd'hui · 🔥 ${jours(etat.serie)} d'affilée`;
+      else if (serie > 0) texte.textContent = `Pas encore faite aujourd'hui · garde ta série de ${jours(serie)} !`;
+    } catch (e) { /* stockage indisponible */ }
+  </script>
 </body>
 </html>
