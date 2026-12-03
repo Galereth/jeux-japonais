@@ -15,7 +15,11 @@ Une fois le dépôt sur GitHub, on peut l'activer avec **GitHub Pages** (Setting
 - **Quiz de kana** (`jeux/quiz-kana/`) : hiragana et/ou katakana — kana de base, avec ゛/゜, combinés.
   Trois modes : kana → rōmaji en QCM, kana → rōmaji à taper (shi/si, tsu/tu… acceptés), rōmaji → kana en QCM.
 
-À venir : kanji, memory.
+- **Quiz de kanji** (`jeux/quiz-kanji/`) : les 44 kanji des fiches kanji des leçons 1 à 3, fiche par fiche.
+  Modes : kanji → sens, kanji → lecture, sens → kanji, ou un mélange. Après chaque réponse, la fiche du kanji
+  (lectures kun/on, sens, mots d'exemple) s'affiche.
+
+À venir : memory.
 
 ## Organisation
 
@@ -25,6 +29,7 @@ css/style.css         style commun
 js/commun.js          audio japonais, mélange, sauvegarde
 data/vocabulaire.js   vocabulaire des fiches de cours, rangé par leçon
 data/kana.js          hiragana et katakana, rangés par groupe
+data/kanji.js         kanji des fiches de cours (lectures, sens, exemples)
 jeux/<nom-du-jeu>/    un dossier par jeu
 ```
 

@@ -216,3 +216,38 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .saisie input.mauvais { border-color: var(--rouge); background: var(--rouge-clair); }
 
 .suivant { display: block; width: 100%; margin-top: 12px; }
+
+/* --- Quiz de kanji --- */
+.consigne { color: var(--gris); font-size: .95rem; margin-bottom: 4px; }
+.kana-question.sens { font-size: clamp(1.8rem, 7vw, 2.8rem); font-weight: 600; padding: 18px 0; }
+.reponse.texte { font-size: 1.15rem; }
+.reponse.lecture { font-size: 1.5rem; }
+.fiche-kanji {
+  display: flex; gap: 20px; align-items: center;
+  text-align: left; margin-top: 16px; padding-top: 16px;
+  border-top: 1px dashed var(--trait);
+}
+.fiche-kanji .grand {
+  font-size: 4rem; line-height: 1; color: var(--rouge);
+  border: 2px solid var(--rouge); border-radius: 12px;
+  width: 96px; height: 96px; flex: none;
+  display: flex; align-items: center; justify-content: center;
+}
+.fiche-kanji .infos > div { display: flex; gap: 10px; align-items: baseline; margin-bottom: 2px; }
+.fiche-kanji .etiq {
+  font-size: .7rem; text-transform: uppercase; letter-spacing: .05em;
+  color: var(--gris); width: 34px; flex: none;
+}
+.fiche-kanji ul { margin: 8px 0 0; padding-left: 18px; color: var(--encre); font-size: .95rem; }
+.fiche-kanji .lect { color: var(--gris); font-size: .85rem; }
+@media (max-width: 520px) {
+  .fiche-kanji { flex-direction: column; text-align: center; }
+  .fiche-kanji .infos > div { justify-content: center; }
+  .fiche-kanji ul { text-align: left; }
+}
+@media (max-width: 520px) {
+  .reponse { padding: 12px 34px; }
+  .reponse.texte { font-size: 1rem; }
+  .fiche-kanji .grand { display: none; }
+}
+@media (hover: none) { .reponse { padding-left: 12px; padding-right: 12px; } }
