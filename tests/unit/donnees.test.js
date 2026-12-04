@@ -309,3 +309,21 @@ test.describe("Adjectifs : devant un nom (cours 9)", () => {
     assert.deepEqual(Array.from(tous.filter(a => a.sansNom), a => a.jp).sort(), ["短い", "長い"].sort());
   });
 });
+
+test.describe("どう / どんな", () => {
+  const { INTERROGATIFS } = chargerDonnees("data/interrogatifs.js");
+  const { ADJECTIFS } = chargerDonnees("data/adjectifs.js");
+
+  test.it("chaque thème a son nom (町, 国, 人) et une leçon d'adjectifs existante", () => {
+    for (const t of INTERROGATIFS.themes) {
+      assert.ok(t.jp && t.kana && t.fr, JSON.stringify(t));
+      assert.ok(INTERROGATIFS.noms[t.nom], `${t.jp} : nom « ${t.nom} » inconnu`);
+      assert.ok(ADJECTIFS.some(l => l.lecon === t.lecon), `${t.jp} : leçon ${t.lecon}`);
+    }
+  });
+
+  test.it("les thèmes du cours 12 sont là (日本, 京都, タイ, 田中さん)", () => {
+    const jp = INTERROGATIFS.themes.map(t => t.jp);
+    for (const x of ["日本", "京都", "タイ", "田中さん"]) assert.ok(jp.includes(x), x);
+  });
+});

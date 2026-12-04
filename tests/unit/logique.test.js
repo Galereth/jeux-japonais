@@ -559,3 +559,45 @@ test.describe("adjectif devant un nom", () => {
     assert.equal(L.francaisDevantNom(adj("元気"), hito), "C'est quelqu'un d'énergique.");
   });
 });
+
+test.describe("どう / どんな", () => {
+  const { ADJECTIFS } = chargerDonnees("data/adjectifs.js");
+  const { INTERROGATIFS } = chargerDonnees("data/interrogatifs.js");
+  const tous = ADJECTIFS.flatMap(l => l.adjectifs);
+  const adj = jp => tous.find(a => a.jp === jp);
+  const { machi, kuni, hito } = INTERROGATIFS.noms;
+  const theme = jp => INTERROGATIFS.themes.find(t => t.jp === jp);
+
+  test.it("reproduit les questions du cours 12", () => {
+    assert.equal(L.questionDou(theme("日本")), "日本はどうですか。");
+    assert.equal(L.questionDonna(theme("京都"), machi), "京都はどんな町ですか。");
+    assert.equal(L.questionDonna(theme("タイ"), kuni), "タイはどんな国ですか。");
+    assert.equal(L.questionDonna(theme("田中さん"), hito), "田中さんはどんな人ですか。");
+    assert.equal(L.questionDonna(theme("京都"), machi, "kana"), "きょうとはどんなまちですか。");
+  });
+
+  test.it("les questions fausses ne sont jamais une question correcte", () => {
+    for (const t of INTERROGATIFS.themes) {
+      const nom = INTERROGATIFS.noms[t.nom];
+      const fausses = L.questionsFausses(t, nom);
+      assert.ok(!fausses.includes(L.questionDou(t)) && !fausses.includes(L.questionDonna(t, nom)), t.jp);
+      assert.ok(fausses.some(f => f.includes("どんなです")), "どんな sans nom");
+      assert.ok(fausses.some(f => f.includes("どうな")), "どう devant un nom");
+    }
+  });
+
+  test.it("réponse à どんな : adjectif devant le nom demandé", () => {
+    assert.equal(L.reponseDonna(adj("静か"), machi), "静かな町です。");
+    assert.equal(L.reponseDonna(adj("大きい"), kuni), "大きい国です。");
+    assert.equal(L.reponseDonna(adj("親切"), hito), "親切な人です。");
+  });
+
+  test.it("pièges de réponse à どんな : な mal placé, autre nom, な sans nom — jamais la bonne", () => {
+    for (const a of tous.filter(x => !x.sansNom)) {
+      const pieges = L.piegesReponseDonna(a, machi, kuni);
+      assert.equal(pieges.length, 3, a.jp);
+      assert.ok(!pieges.includes(L.reponseDonna(a, machi)), a.jp);
+      assert.ok(pieges.includes(L.reponseDonna(a, kuni)), `${a.jp} : piège « autre nom »`);
+    }
+  });
+});

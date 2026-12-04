@@ -505,3 +505,14 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 }
 @media (max-width: 520px) { .kana-question.petit { font-size: 1.5rem; } }
 .trou { color: var(--rouge); margin: 0 4px; }
+
+/* --- どう / どんな --- */
+.dialogue { display: inline-block; text-align: left; margin-bottom: 8px; }
+.dialogue > div:not(.lect) { display: flex; align-items: center; gap: 8px; font-size: 1.25rem; }
+.dialogue .lect { margin: 0 0 4px 32px; font-size: .9rem; }
+.dialogue .qui {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 24px; height: 24px; border-radius: 50%; background: var(--encre); color: #fff;
+  font: 600 .75rem system-ui, sans-serif;
+}
+@media (max-width: 520px) { .dialogue > div:not(.lect) { font-size: 1.05rem; } }

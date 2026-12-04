@@ -10,7 +10,8 @@
     compteurs: "compteurs-stats",
     famille: "famille-stats",
     adjectifs: "adjectifs-stats",
-    liaisons: "liaisons-stats"
+    liaisons: "liaisons-stats",
+    interrogatifs: "interrogatifs-stats"
   };
   const stats = Object.fromEntries(Object.entries(STOCKS).map(([s, cle]) => [s, Commun.lire(cle, {})]));
 
@@ -21,7 +22,8 @@
     { id: "compteurs", nom: "Compteurs", emoji: "何匹" },
     { id: "famille", nom: "Famille", emoji: "家族" },
     { id: "adjectifs", nom: "Adjectifs", emoji: "形容詞" },
-    { id: "liaisons", nom: "Relier deux adjectifs", emoji: "くて・で" }
+    { id: "liaisons", nom: "Relier deux adjectifs", emoji: "くて・で" },
+    { id: "interrogatifs", nom: "どう ou どんな", emoji: "どう" }
   ];
 
   const reglages = Commun.lire("revision-reglages", { sujets: SUJETS.map(s => s.id) });
@@ -203,6 +205,51 @@
     })));
   }
 
+  // どう / どんな (cours 12) : mêmes catégories et mêmes statistiques que le jeu.
+  function elementsInterrogatifs() {
+    const { themes, noms } = window.INTERROGATIFS;
+    const auHasard = t => t[Math.floor(Math.random() * t.length)];
+    const sens = a => a.fr.split(",")[0].trim();
+    const maj = t => t.charAt(0).toUpperCase() + t.slice(1);
+    const frDou = t => `Comment trouvez-vous ${t.fr} ?`;
+    const frDonna = t => `${maj(t.fr)}, c'est quel genre de ${noms[t.nom].fr} ?`;
+    return ["question", "reponse"].flatMap(mode => ["dou", "donna"].map(type => ({
+      sujet: "interrogatifs", cle: `${mode}:${type}`,
+      fabriquer: () => {
+        const t = auHasard(themes);
+        const nom = noms[t.nom];
+        const adjs = window.ADJECTIFS.find(l => l.lecon === t.lecon).adjectifs.filter(a => a.conno && !a.sansNom);
+        const question = type === "dou" ? Logique.questionDou(t) : Logique.questionDonna(t, nom);
+        const fr = type === "dou" ? frDou(t) : frDonna(t);
+        let bonne, pieges, reponse, kana;
+        if (type === "dou") {
+          const [a, b] = auHasard(Logique.pairesAdjectifs(adjs, window.ADJECTIFS_CONTRAIRES || []));
+          reponse = Logique.phraseLiee(t, a, b); kana = Logique.phraseLiee(t, a, b, "kana");
+          if (mode === "reponse") pieges = Logique.choisirDistracteurs(reponse, melanger(Logique.piegesPhraseLiee(t, a, b)), x => x, 3);
+        } else {
+          const a = auHasard(adjs);
+          reponse = Logique.reponseDonna(a, nom); kana = Logique.reponseDonna(a, nom, "kana");
+          if (mode === "reponse") pieges = Logique.piegesReponseDonna(a, nom, noms[auHasard(Object.keys(noms).filter(k => k !== t.nom))]);
+        }
+        if (mode === "question") {
+          bonne = question;
+          const autre = type === "dou" ? Logique.questionDonna(t, nom) : Logique.questionDou(t);
+          pieges = [autre, ...melanger(Logique.questionsFausses(t, nom)).slice(0, 2)];
+        } else {
+          bonne = reponse;
+        }
+        return {
+          consigne: mode === "question" ? "Comment pose-t-on cette question en japonais ?" : `Quelle réponse va avec cette question ? (${fr})`,
+          texte: mode === "question" ? `« ${fr} »` : question, jp: mode !== "question", petit: true,
+          choix: melanger([bonne, ...pieges]).map(x => ({ texte: x, juste: x === bonne, jp: true })),
+          info: `<div class="jp">Q : ${question}</div><div class="jp">R : ${reponse}</div><div class="jp lect">${kana}</div><div>${type === "dou" ? "どう : demander une opinion" : "どんな + nom : quel genre de…"}</div>`,
+          son: mode === "question" ? (type === "dou" ? Logique.questionDou(t, "kana") : Logique.questionDonna(t, nom, "kana")) : kana,
+          resume: [mode === "question" ? question : `${question} → ${reponse}`, type === "dou" ? "どう : opinion" : "どんな + nom"]
+        };
+      }
+    })));
+  }
+
   // Liaisons d'adjectifs (cours 12) : les statistiques sont par catégorie (くて, で, ですが), comme dans le jeu.
   function elementsLiaisons() {
     const parCategorie = { "te-i": [], "te-na": [], "ga": [] };
@@ -240,7 +287,7 @@
     })));
   }
 
-  const FABRIQUES = { vocab: elementsVocab, kana: elementsKana, kanji: elementsKanji, compteurs: elementsCompteurs, famille: elementsFamille, adjectifs: () => [...elementsAdjectifs(), ...elementsAmari(), ...elementsNom()], liaisons: elementsLiaisons };
+  const FABRIQUES = { vocab: elementsVocab, kana: elementsKana, kanji: elementsKanji, compteurs: elementsCompteurs, famille: elementsFamille, adjectifs: () => [...elementsAdjectifs(), ...elementsAmari(), ...elementsNom()], liaisons: elementsLiaisons, interrogatifs: elementsInterrogatifs };
   const elements = Object.fromEntries(SUJETS.map(s => [s.id, FABRIQUES[s.id]()]));
 
   // --- Bilan ---

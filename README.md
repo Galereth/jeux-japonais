@@ -10,7 +10,7 @@ Une fois le dépôt sur GitHub, on peut l'activer avec **GitHub Pages** (Setting
 ## Jeux
 
 - **Révision du jour** (`jeux/revision/`) : 10, 15 ou 25 questions tirées de tous les jeux (vocabulaire, kana, kanji,
-  compteurs, famille, adjectifs, liaisons d'adjectifs), en commençant par ce qui est « à revoir ». Les résultats comptent aussi pour les jeux, et inversement.
+  compteurs, famille, adjectifs, liaisons d'adjectifs, どう / どんな), en commençant par ce qui est « à revoir ». Les résultats comptent aussi pour les jeux, et inversement.
   Série de jours d'affilée affichée sur l'accueil.
 
 - **Flashcards** (`jeux/flashcards/`) : vocabulaire des leçons 1 à 3, dans les deux sens, avec prononciation audio.
@@ -36,6 +36,9 @@ Une fois le dépôt sur GitHub, on peut l'activer avec **GitHub Pages** (Setting
 - **Relier deux adjectifs** (`jeux/liaisons/`) : cours 12. Même connotation → 〜くて / 〜で (ou そして en deux phrases),
   connotations opposées → 〜ですが. Modes : « Quelle liaison ? », la bonne phrase (4 choix), construire la phrase.
   Les connotations (+ / −) sont dans `data/adjectifs.js`.
+- **どう ou どんな ?** (`jeux/interrogatifs/`) : cours 12. どう pour une opinion (日本はどうですか。), どんな + nom pour
+  « quel genre de… » (京都はどんな町ですか。). Choisir la bonne question, puis la bonne réponse
+  (deux adjectifs reliés pour どう, adjectif devant le nom pour どんな).
 - **Memory** (`jeux/memory/`) : retrouver les paires — mot japonais ↔ français, mot en kanji ↔ lecture en kana,
   ou kanji ↔ sens. 6, 8 ou 10 paires, avec coups, chrono et record gardé dans le navigateur.
 
@@ -69,6 +72,7 @@ data/kanji.js         kanji des fiches de cours (lectures, sens, exemples)
 data/compteurs.js     compteurs de la leçon 3 et ce qu'on compte avec
 data/famille.js       membres de la famille (ma famille / votre famille), place dans l'arbre
 data/adjectifs.js     adjectifs en い et en な
+data/interrogatifs.js thèmes et noms pour どう / どんな
 jeux/<nom-du-jeu>/    un dossier par jeu
 ```
 

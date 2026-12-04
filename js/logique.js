@@ -294,6 +294,42 @@
     return AVANT_LE_NOM.includes(sens) ? `C'est un ${sens} ${nom.fr}.` : `C'est un ${nom.fr} ${sens}.`;
   }
 
+  // --- どう / どんな (cours 12) ---
+  // どう : opinion (日本はどうですか。) ; どんな + nom : quel genre de… (京都はどんな町ですか。)
+  function questionDou(theme, champ = "jp") {
+    return `${theme[champ]}はどうですか。`;
+  }
+
+  function questionDonna(theme, nom, champ = "jp") {
+    return `${theme[champ]}はどんな${nom[champ]}ですか。`;
+  }
+
+  // Questions fausses : どんな sans nom, どう devant un nom.
+  function questionsFausses(theme, nom, champ = "jp") {
+    return [
+      `${theme[champ]}はどんなですか。`,
+      `${theme[champ]}はどうな${nom[champ]}ですか。`,
+      `${theme[champ]}はどう${nom[champ]}ですか。`
+    ];
+  }
+
+  // Réponse à どんな : adjectif devant le nom demandé (静かな町です。).
+  function reponseDonna(adj, nom, champ = "jp") {
+    return adjectifDevantNom(adj, nom, champ) + "です。";
+  }
+
+  // Pièges : な mal placé, autre nom que celui demandé, な sans nom.
+  function piegesReponseDonna(adj, nom, autreNom, champ = "jp") {
+    const a = adj[champ];
+    const pieges = [
+      `${a}${besoinDeNa(adj) ? "" : "な"}${nom[champ]}です。`,
+      reponseDonna(adj, autreNom, champ),
+      `${a}なです。`
+    ];
+    const juste = reponseDonna(adj, nom, champ);
+    return [...new Set(pieges)].filter(p => p !== juste);
+  }
+
   // --- あまり + négatif (cours 10) ---
   // « Ce n'est pas tellement grand » : この町はあまり大きくないです。 あまり s'emploie toujours avec le négatif.
   function phraseAmari(sujet, adj, champ = "jp") {
@@ -400,7 +436,8 @@
     autreRegistre, choixFamille, tutoyer,
     negatifAdjectif, affirmatifAdjectif, negationsCorrectes, piegesNegatif, morceauxNegatif,
     formeTe, liaisonAttendue, phraseLiee, piegesPhraseLiee, morceauxPhraseLiee, pairesAdjectifs,
-    phraseAmari, piegesAmari, besoinDeNa, adjectifDevantNom, francaisDevantNom
+    phraseAmari, piegesAmari, besoinDeNa, adjectifDevantNom, francaisDevantNom,
+    questionDou, questionDonna, questionsFausses, reponseDonna, piegesReponseDonna
   };
 
   if (typeof module !== "undefined" && module.exports) module.exports = Logique;

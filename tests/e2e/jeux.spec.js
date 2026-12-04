@@ -23,6 +23,7 @@ test("l'accueil mène à tous les jeux et à la révision", async ({ page }) => 
     ["La famille", "La famille"],
     ["Les adjectifs", "Les adjectifs"],
     ["Relier deux adjectifs", "Relier deux adjectifs"],
+    ["どう ou どんな", "どう ou どんな"],
     ["Révision du jour", "Révision du jour"]
   ];
   for (const [tuile, titre] of jeux) {
@@ -194,7 +195,7 @@ test("révision du jour : une erreur au quiz de kana remonte dans la révision, 
   await expect(page.locator("#choix-sujets")).toContainText("1 à revoir");
 
   // Révision express : uniquement les kana, le kana raté doit être posé.
-  for (const sujet of ["Vocabulaire", "Kanji", "Compteurs", "Famille", "Adjectifs", "Relier deux adjectifs"]) await page.locator("#choix-sujets label", { hasText: new RegExp(sujet) }).click();
+  for (const sujet of ["Vocabulaire", "Kanji", "Compteurs", "Famille", "Adjectifs", "Relier deux adjectifs", "どう ou どんな"]) await page.locator("#choix-sujets label", { hasText: new RegExp(sujet) }).click();
   await page.getByText("Express").click();
   await page.getByRole("button", { name: "Commencer la révision" }).click();
 
@@ -300,7 +301,9 @@ test("adjectifs : きれい est un piège expliqué", async ({ page }) => {
     for (let i = 0; i < 20; i++) {
       const mot = await page.locator("#question").innerText();
       const estPiege = /きれい|有名/.test(mot);
-      await page.getByRole("button", { name: estPiege ? "Adjectif en い" : "Adjectif en な" }).click();
+      // Bonne réponse pour les adjectifs ordinaires (sinon ils reviendraient en priorité et chasseraient les pièges).
+      const type = await page.evaluate(m => window.ADJECTIFS.flatMap(l => l.adjectifs).find(a => m.split("\n")[0] === a.jp).type, mot);
+      await page.getByRole("button", { name: estPiege ? "Adjectif en い" : (type === "i" ? "Adjectif en い" : "Adjectif en な") }).click();
       if (estPiege) {
         await expect(page.locator("#retour")).toContainText("Non, c'est un adjectif en な");
         await expect(page.locator("#info")).toContainText("Piège");
@@ -437,4 +440,50 @@ test("adjectifs : devant un nom, な ou pas", async ({ page }) => {
     await page.getByRole("button", { name: "Suivant" }).click();
   }
   await expect(page.locator("#score")).toHaveText("9 / 10");
+});
+
+test("どう ou どんな : la bonne question puis la bonne réponse", async ({ page }) => {
+  await page.goto("/jeux/interrogatifs/");
+  await page.getByText("Revoir la règle").click();
+  await expect(page.locator(".regles")).toContainText("京都はどんな町ですか。");
+
+  await page.getByText("Un peu de tout").click();
+  await page.getByText("10 questions").click();
+  await page.getByRole("button", { name: "Commencer" }).click();
+
+  for (let i = 0; i < 10; i++) {
+    // Bonne réponse calculée depuis la page : la question (FR ou JP) donne le thème et le type.
+    const bonne = await page.evaluate(() => {
+      const { themes, noms } = window.INTERROGATIFS;
+      const consigne = document.getElementById("consigne").textContent;
+      const texte = document.getElementById("question").textContent;
+      const choix = [...document.querySelectorAll(".reponse span:last-child")].map(e => e.textContent);
+      if (consigne.startsWith("Comment pose-t-on")) {
+        const t = themes.find(x => texte.includes(x.fr.charAt(0).toUpperCase() + x.fr.slice(1)) || texte.includes(x.fr));
+        return texte.includes("quel genre") ? Logique.questionDonna(t, noms[t.nom]) : Logique.questionDou(t);
+      }
+      // Réponse : la seule qui n'est pas un piège connu.
+      const t = themes.find(x => texte.startsWith(x.jp + "は"));
+      if (texte.includes("どんな")) {
+        const nom = noms[t.nom];
+        return choix.find(c => window.ADJECTIFS.flatMap(l => l.adjectifs).some(a => Logique.reponseDonna(a, nom) === c));
+      }
+      const adjs = window.ADJECTIFS.flatMap(l => l.adjectifs);
+      return choix.find(c => Logique.pairesAdjectifs(adjs, window.ADJECTIFS_CONTRAIRES).some(([a, b]) => Logique.phraseLiee(t, a, b) === c));
+    });
+    await page.locator(".reponse").filter({ hasText: new RegExp(`^\\d?${bonne}$`) }).click();
+    await expect(page.locator("#retour")).toContainText("✓");
+    await expect(page.locator("#info .dialogue")).toBeVisible();
+    await page.getByRole("button", { name: "Suivant" }).click();
+  }
+  await expect(page.locator("#score")).toHaveText("10 / 10");
+});
+
+test("どう ou どんな : どう devant un nom est expliqué", async ({ page }) => {
+  await page.goto("/jeux/interrogatifs/");
+  await page.getByText("10 questions").click();
+  await page.getByRole("button", { name: "Commencer" }).click();
+  // Une forme où どう est devant le nom (どうな町 ou どう町, selon le tirage).
+  await page.locator(".reponse").filter({ hasText: "どう" }).filter({ hasNotText: "どうですか" }).first().click();
+  await expect(page.locator("#retour")).toContainText("どう ne se place jamais devant un nom");
 });
