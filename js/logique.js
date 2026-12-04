@@ -273,6 +273,25 @@
     return { reponse, tuiles };
   }
 
+  // --- あまり + négatif (cours 10) ---
+  // « Ce n'est pas tellement grand » : この町はあまり大きくないです。 あまり s'emploie toujours avec le négatif.
+  function phraseAmari(sujet, adj, champ = "jp") {
+    return `${sujet[champ]}はあまり${negatifAdjectif(adj, champ)}。`;
+  }
+
+  // Pièges : あまり avec l'affirmatif (l'erreur que le cours signale), le négatif sans あまり
+  // (« ce n'est pas grand » au lieu de « pas tellement »), et あまり avec une forme négative fausse.
+  function piegesAmari(sujet, adj, champ = "jp") {
+    const s = sujet[champ];
+    const pieges = [
+      `${s}はあまり${affirmatifAdjectif(adj, champ)}。`,
+      `${s}は${negatifAdjectif(adj, champ)}。`,
+      ...piegesNegatif(adj, champ).map(p => `${s}はあまり${p}。`)
+    ];
+    const juste = phraseAmari(sujet, adj, champ);
+    return [...new Set(pieges)].filter(p => p !== juste);
+  }
+
   // --- Relier deux adjectifs (cours 12) ---
   // Forme de liaison : 煩い → 煩くて, 静か → 静かで (いい → よくて).
   function formeTe(adj, champ = "jp") {
@@ -357,7 +376,8 @@
     dateDuJour, joursEntre, majSerie, serieEnCours, repartir, estARevoir,
     autreRegistre, choixFamille, tutoyer,
     negatifAdjectif, affirmatifAdjectif, negationsCorrectes, piegesNegatif, morceauxNegatif,
-    formeTe, liaisonAttendue, phraseLiee, piegesPhraseLiee, morceauxPhraseLiee, pairesAdjectifs
+    formeTe, liaisonAttendue, phraseLiee, piegesPhraseLiee, morceauxPhraseLiee, pairesAdjectifs,
+    phraseAmari, piegesAmari
   };
 
   if (typeof module !== "undefined" && module.exports) module.exports = Logique;

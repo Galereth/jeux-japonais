@@ -14,6 +14,11 @@
   let opts = {};
 
   const FAMILLE_NOM = { i: "adjectif en い", na: "adjectif en な" };
+  // De qui / de quoi on parle dans les phrases avec あまり : les sujets de la leçon de l'adjectif.
+  const SUJETS_DE = new Map(LECONS.flatMap(l => l.adjectifs.map(a => [a, l.sujets || []])));
+  const sens = a => a.fr.split(",")[0].trim();
+  const pasTellement = (q) => `${q.sujet.fr} n'est pas tellement ${sens(q.adj)}.`;
+  const pasDuTout = (q) => `${q.sujet.fr} n'est pas ${sens(q.adj)}.`;
   const nonFr = a => `Ce n'est pas ${a.fr.split(",")[0]}.`;
   const ouiFr = a => `C'est ${a.fr.split(",")[0]}.`;
 
@@ -35,9 +40,10 @@
 
   // --- Questions ---
   function creerQuestions(mode, nombre, adjectifs) {
-    const modes = mode === "melange" ? ["famille", "negatif", "construire"] : [mode];
+    const modes = mode === "melange" ? ["famille", "negatif", "construire", "amari"] : [mode];
     const candidats = modes.flatMap(m => adjectifs.flatMap(a => {
-      const q = { mode: m, adj: a, cle: `${m}:${a.jp}` };
+      const sujets = SUJETS_DE.get(a) || [];
+      const q = { mode: m, adj: a, cle: `${m}:${a.jp}`, sujet: sujets[Math.floor(Math.random() * sujets.length)] };
       // Les pièges (きれい, 有名) et l'exception (いい) reviennent deux fois plus souvent.
       return a.piege || a.exception ? [q, { ...q }] : [q];
     }));
@@ -78,7 +84,9 @@
     zone.innerHTML = "";
     $("construction").classList.toggle("cache", q.mode !== "construire");
     zone.classList.toggle("cache", q.mode === "construire");
+    zone.classList.toggle("une-colonne", q.mode === "amari");
 
+    $("question").className = "kana-question jp moyen";
     if (q.mode === "famille") {
       $("consigne").textContent = "Quelle famille d'adjectif ?";
       $("question").innerHTML = `${a.jp}${lecture}`;
@@ -88,6 +96,17 @@
         { texte: "Adjectif en な", juste: a.type === "na" }
       ];
       $("aide-clavier").textContent = "Clavier : 1 = い · 2 = な · Entrée pour continuer";
+    } else if (q.mode === "amari") {
+      $("consigne").textContent = "Comment dit-on en japonais ?";
+      $("question").innerHTML = `« ${pasTellement(q)} »`;
+      $("question").className = "kana-question sens";
+      $("traduction").innerHTML = `<span class="jp">${a.jp}</span>${a.kana !== a.jp ? `（<span class="jp">${a.kana}</span>）` : ""} : ${a.fr}`;
+      const bonne = Logique.phraseAmari(q.sujet, a);
+      // Toujours les deux pièges du cours (あまり + affirmatif, négatif sans あまり), plus une forme négative fausse.
+      const [affirmatif, sansAmari, ...autres] = Logique.piegesAmari(q.sujet, a);
+      const pieges = [affirmatif, sansAmari, Commun.melanger(autres)[0]];
+      choixActuels = Commun.melanger([bonne, ...pieges]).map(t => ({ texte: t, juste: t === bonne }));
+      $("aide-clavier").textContent = "Clavier : touches 1 à 4 pour répondre · Entrée pour continuer";
     } else if (q.mode === "negatif") {
       $("consigne").textContent = "Mets à la forme négative :";
       $("question").innerHTML = `${Logique.affirmatifAdjectif(a)}${a.kana !== a.jp ? ` <span class="mot-lecture">${Logique.affirmatifAdjectif(a, "kana")}</span>` : ""}`;
@@ -110,7 +129,8 @@
 
     choixActuels.forEach((c, i) => {
       const b = document.createElement("button");
-      b.className = "reponse" + (q.mode === "famille" ? " texte famille-adj" : " jp lecture-seule") + (c.texte.length > 9 ? " long" : "");
+      b.className = "reponse" + (q.mode === "famille" ? " texte famille-adj" : q.mode === "amari" ? " jp phrase-choix" : " jp lecture-seule")
+        + (q.mode !== "amari" && c.texte.length > 9 ? " long" : "");
       b.innerHTML = `<span class="touche">${i + 1}</span><span></span>`;
       b.lastChild.textContent = c.texte;
       b.addEventListener("click", () => repondre(i));
@@ -163,6 +183,27 @@
     conclure(choixActuels[i].juste, choixActuels[i].texte);
   }
 
+  // Message adapté à l'erreur faite avec あまり.
+  function retourAmari(q, donne) {
+    if (!donne.includes("あまり")) return `✗ Il manque あまり : sans lui, la phrase veut dire « ${pasDuTout(q)} »`;
+    if (donne === `${q.sujet.jp}はあまり${Logique.affirmatifAdjectif(q.adj)}。`) return "✗ あまり s'emploie toujours avec la forme négative.";
+    return "✗ あまり est bien là, mais la forme négative n'est pas la bonne.";
+  }
+
+  function explicationAmari(q) {
+    const a = q.adj;
+    const phrase = Logique.phraseAmari(q.sujet, a);
+    const kana = Logique.phraseAmari(q.sujet, a, "kana");
+    const regle = a.exception ? " (⚠ いい → よくない)" : a.type === "i" ? " (adjectif en い : 〜くないです)" : " (adjectif en な : 〜じゃありません)";
+    return {
+      html: `<div class="jp phrase-finale">${phrase}</div><div class="jp lect">${kana !== phrase ? kana : ""}</div>
+        <div>${pasTellement(q)}</div>
+        <div class="regle-appliquee">あまり (« pas tellement ») s'emploie <b>toujours avec le négatif</b> : あまり + forme négative${regle}.</div>
+        <div class="lect">Sans あまり : <span class="jp">${q.sujet.jp}は${Logique.negatifAdjectif(a)}。</span> = ${pasDuTout(q)}</div>`,
+      son: kana
+    };
+  }
+
   function explication(a) {
     const neg = Logique.negatifAdjectif(a);
     const negKana = Logique.negatifAdjectif(a, "kana");
@@ -200,13 +241,14 @@
       if (!erreurs.includes(q)) erreurs.push(q);
       $("retour").textContent = q.mode === "famille"
         ? `✗ Non, c'est un ${FAMILLE_NOM[a.type]}.`
-        : q.mode === "construire" ? `✗ Il fallait : ${Logique.negatifAdjectif(a, "kana")}` : "✗ Pas tout à fait…";
+        : q.mode === "construire" ? `✗ Il fallait : ${Logique.negatifAdjectif(a, "kana")}`
+        : q.mode === "amari" ? retourAmari(q, donne) : "✗ Pas tout à fait…";
       $("retour").className = "retour mauvais";
     }
     $("txt-serie").textContent = serie >= 3 ? `🔥 ${serie}` : "";
     if (q.mode === "construire") dessinerConstruction();
 
-    const ex = explication(a);
+    const ex = q.mode === "amari" ? explicationAmari(q) : explication(a);
     $("info").innerHTML = ex.html;
     $("info").classList.remove("cache");
     $("btn-audio").classList.toggle("cache", !Commun.audioDisponible());
@@ -241,7 +283,7 @@
       vus.add(q.adj.jp);
       const li = document.createElement("li");
       li.innerHTML = "<span></span><span></span>";
-      li.children[0].textContent = `${q.adj.jp} → ${Logique.negatifAdjectif(q.adj)}`;
+      li.children[0].textContent = q.mode === "amari" ? Logique.phraseAmari(q.sujet, q.adj) : `${q.adj.jp} → ${Logique.negatifAdjectif(q.adj)}`;
       li.children[1].textContent = `${FAMILLE_NOM[q.adj.type]} · ${q.adj.fr}`;
       liste.appendChild(li);
     });

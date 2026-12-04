@@ -372,3 +372,36 @@ test("révision du jour : les liaisons d'adjectifs y figurent", async ({ page })
   }
   await expect(page.locator("#ecran-resultat")).toBeVisible();
 });
+
+test("adjectifs : あまり, avec un message adapté à chaque erreur", async ({ page }) => {
+  await page.goto("/jeux/adjectifs/");
+  await page.locator("input[name=mode][value=amari]").check();
+  await page.getByText("10 questions").click();
+  await page.getByRole("button", { name: "Commencer" }).click();
+
+  // 1re question : la phrase sans あまり → message « Il manque あまり ».
+  await page.locator(".reponse").filter({ hasNotText: "あまり" }).click();
+  await expect(page.locator("#retour")).toContainText("Il manque あまり");
+  await expect(page.locator("#info")).toContainText("toujours avec le négatif");
+  await page.getByRole("button", { name: "Suivant" }).click();
+
+  // 2e question : あまり + affirmatif (finit par « いです。 » ou « です。 » sans négation).
+  const affirmatif = page.locator(".reponse").filter({ hasText: "あまり" }).filter({ hasNotText: /ない|ありません/ });
+  await affirmatif.click();
+  await expect(page.locator("#retour")).toContainText("toujours avec la forme négative");
+  await page.getByRole("button", { name: "Suivant" }).click();
+
+  // Les suivantes : la bonne phrase, calculée depuis la page.
+  for (let i = 2; i < 10; i++) {
+    const bonne = await page.evaluate(() => {
+      const fr = document.getElementById("question").textContent;
+      for (const l of window.ADJECTIFS) for (const s of l.sujets) for (const a of l.adjectifs) {
+        if (fr.includes(`${s.fr} n'est pas tellement ${a.fr.split(",")[0].trim()}.`)) return Logique.phraseAmari(s, a);
+      }
+    });
+    await page.locator(".reponse").filter({ hasText: new RegExp(`^\\d?${bonne}$`) }).click();
+    await expect(page.locator("#retour")).toContainText("✓");
+    await page.getByRole("button", { name: "Suivant" }).click();
+  }
+  await expect(page.locator("#score")).toHaveText("8 / 10");
+});

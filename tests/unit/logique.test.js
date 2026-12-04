@@ -472,3 +472,36 @@ test.describe("relier deux adjectifs", () => {
     assert.ok(cles.has("有名|汚い"));
   });
 });
+
+test.describe("あまり + négatif", () => {
+  const { ADJECTIFS } = chargerDonnees("data/adjectifs.js");
+  const tous = ADJECTIFS.flatMap(l => l.adjectifs);
+  const adj = jp => tous.find(a => a.jp === jp);
+  const ville = { jp: "この町", kana: "このまち", fr: "Cette ville" };
+
+  test.it("reproduit les exemples du cours 10", () => {
+    assert.equal(L.phraseAmari(ville, adj("大きい")), "この町はあまり大きくないです。");
+    assert.equal(L.phraseAmari(ville, adj("有名")), "この町はあまり有名じゃありません。");
+    assert.equal(L.phraseAmari(ville, adj("いい")), "この町はあまりよくないです。");
+    assert.equal(L.phraseAmari(ville, adj("静か"), "kana"), "このまちはあまりしずかじゃありません。");
+  });
+
+  test.it("les deux pièges du cours sont toujours en tête : あまり + affirmatif, puis négatif sans あまり", () => {
+    for (const a of tous) {
+      const [affirmatif, sansAmari] = L.piegesAmari(ville, a);
+      assert.equal(affirmatif, `この町はあまり${L.affirmatifAdjectif(a)}。`, a.jp);
+      assert.equal(sansAmari, `この町は${L.negatifAdjectif(a)}。`, a.jp);
+    }
+  });
+
+  test.it("au moins 3 pièges, tous différents de la bonne phrase", () => {
+    for (const a of tous) {
+      for (const champ of ["jp", "kana"]) {
+        const pieges = L.piegesAmari(ville, a, champ);
+        assert.ok(pieges.length >= 3, a.jp);
+        assert.ok(!pieges.includes(L.phraseAmari(ville, a, champ)), a.jp);
+        assert.equal(new Set(pieges).size, pieges.length, a.jp);
+      }
+    }
+  });
+});

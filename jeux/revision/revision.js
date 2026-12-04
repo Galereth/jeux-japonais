@@ -161,6 +161,26 @@
     }));
   }
 
+  // あまり + négatif (cours 10) : même sujet « Adjectifs » et mêmes statistiques que le jeu.
+  function elementsAmari() {
+    const sens = a => a.fr.split(",")[0].trim();
+    return window.ADJECTIFS.flatMap(l => l.adjectifs.map(a => ({
+      sujet: "adjectifs", cle: `amari:${a.jp}`,
+      fabriquer: () => {
+        const s = l.sujets[Math.floor(Math.random() * l.sujets.length)];
+        const bonne = Logique.phraseAmari(s, a);
+        const [affirmatif, sansAmari, ...autres] = Logique.piegesAmari(s, a);
+        return {
+          consigne: `Comment dit-on en japonais ? (${a.jp} : ${sens(a)})`,
+          texte: `« ${s.fr} n'est pas tellement ${sens(a)}. »`, jp: false, petit: true,
+          choix: melanger([bonne, affirmatif, sansAmari, melanger(autres)[0]]).map(t => ({ texte: t, juste: t === bonne, jp: true })),
+          info: `<div class="jp">${bonne}</div><div class="jp lect">${Logique.phraseAmari(s, a, "kana")}</div><div>あまり s'emploie toujours avec le négatif.</div>`,
+          son: Logique.phraseAmari(s, a, "kana"), resume: [bonne, `${s.fr} n'est pas tellement ${sens(a)}.`]
+        };
+      }
+    })));
+  }
+
   // Liaisons d'adjectifs (cours 12) : les statistiques sont par catégorie (くて, で, ですが), comme dans le jeu.
   function elementsLiaisons() {
     const parCategorie = { "te-i": [], "te-na": [], "ga": [] };
@@ -198,7 +218,7 @@
     })));
   }
 
-  const FABRIQUES = { vocab: elementsVocab, kana: elementsKana, kanji: elementsKanji, compteurs: elementsCompteurs, famille: elementsFamille, adjectifs: elementsAdjectifs, liaisons: elementsLiaisons };
+  const FABRIQUES = { vocab: elementsVocab, kana: elementsKana, kanji: elementsKanji, compteurs: elementsCompteurs, famille: elementsFamille, adjectifs: () => [...elementsAdjectifs(), ...elementsAmari()], liaisons: elementsLiaisons };
   const elements = Object.fromEntries(SUJETS.map(s => [s.id, FABRIQUES[s.id]()]));
 
   // --- Bilan ---
