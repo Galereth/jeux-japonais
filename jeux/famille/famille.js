@@ -104,7 +104,7 @@
       question.className = "kana-question sens";
     } else if (q.mode === "sens") {
       $("consigne").textContent = "Qui est-ce ?";
-      question.innerHTML = `<span class="jp">${m[r].jp}</span>${m[r].jp !== m[r].kana ? ` <span class="mot-lecture jp">${m[r].kana}</span>` : ""}`;
+      question.innerHTML = `<span class="jp"${m[r].jp !== m[r].kana ? " data-sans-furigana" : ""}>${m[r].jp}</span>${m[r].jp !== m[r].kana ? ` <span class="mot-lecture jp">${m[r].kana}</span>` : ""}`;
       question.className = "kana-question jp moyen";
     } else {
       $("consigne").textContent = r === "moi"
@@ -129,6 +129,8 @@
         b.className = "reponse jp double";
         b.innerHTML = `<span class="touche">${i + 1}</span><span><span class="r-texte"></span><span class="r-lecture"></span></span>`;
         b.querySelector(".r-texte").textContent = f.jp;
+        // Lecture déjà écrite dessous : pas de furigana en plus.
+        if (f.jp !== f.kana) b.querySelector(".r-texte").setAttribute("data-sans-furigana", "");
         b.querySelector(".r-lecture").textContent = f.jp !== f.kana ? f.kana : "";
       }
       b.addEventListener("click", () => repondre(i));

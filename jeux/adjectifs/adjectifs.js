@@ -91,7 +91,7 @@
     $("question").className = "kana-question jp moyen";
     if (q.mode === "famille") {
       $("consigne").textContent = "Quelle famille d'adjectif ?";
-      $("question").innerHTML = `${a.jp}${lecture}`;
+      $("question").innerHTML = `<span${lecture ? " data-sans-furigana" : ""}>${a.jp}</span>${lecture}`;
       $("traduction").textContent = a.fr;
       choixActuels = [
         { texte: "Adjectif en い", juste: a.type === "i" },
@@ -100,7 +100,7 @@
       $("aide-clavier").textContent = "Clavier : 1 = い · 2 = な · Entrée pour continuer";
     } else if (q.mode === "nom") {
       $("consigne").textContent = "Devant un nom : faut-il ajouter な ?";
-      $("question").innerHTML = `${a.jp}<span class="trou">？</span>${q.nom.jp}`
+      $("question").innerHTML = `<span data-sans-furigana>${a.jp}<span class="trou">？</span>${q.nom.jp}</span>`
         + `<span class="mot-lecture">${a.kana}＿${q.nom.kana}</span>`;
       $("traduction").textContent = Logique.francaisDevantNom(a, q.nom);
       choixActuels = [
@@ -121,7 +121,7 @@
       $("aide-clavier").textContent = "Clavier : touches 1 à 4 pour répondre · Entrée pour continuer";
     } else if (q.mode === "negatif") {
       $("consigne").textContent = "Mets à la forme négative :";
-      $("question").innerHTML = `${Logique.affirmatifAdjectif(a)}${a.kana !== a.jp ? ` <span class="mot-lecture">${Logique.affirmatifAdjectif(a, "kana")}</span>` : ""}`;
+      $("question").innerHTML = `<span${a.kana !== a.jp ? " data-sans-furigana" : ""}>${Logique.affirmatifAdjectif(a)}</span>${a.kana !== a.jp ? ` <span class="mot-lecture">${Logique.affirmatifAdjectif(a, "kana")}</span>` : ""}`;
       $("traduction").textContent = `${ouiFr(a)} → ${nonFr(a)}`;
       const bonne = Logique.negatifAdjectif(a);
       const pieges = Logique.choisirDistracteurs(bonne, Commun.melanger(Logique.piegesNegatif(a)), x => x, 3);
@@ -129,7 +129,7 @@
       $("aide-clavier").textContent = "Clavier : touches 1 à 4 pour répondre · Entrée pour continuer";
     } else {
       $("consigne").textContent = "Construis la forme négative :";
-      $("question").innerHTML = `${Logique.affirmatifAdjectif(a)}${a.kana !== a.jp ? ` <span class="mot-lecture">${Logique.affirmatifAdjectif(a, "kana")}</span>` : ""}`;
+      $("question").innerHTML = `<span${a.kana !== a.jp ? " data-sans-furigana" : ""}>${Logique.affirmatifAdjectif(a)}</span>${a.kana !== a.jp ? ` <span class="mot-lecture">${Logique.affirmatifAdjectif(a, "kana")}</span>` : ""}`;
       $("traduction").textContent = `${ouiFr(a)} → ${nonFr(a)}`;
       const m = Logique.morceauxNegatif(a, "kana");
       construction = { reponse: m.reponse, tuiles: Commun.melanger(m.tuiles), choisies: [] };

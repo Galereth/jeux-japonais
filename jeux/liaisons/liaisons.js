@@ -83,7 +83,7 @@
   }
 
   function carteAdj(a) {
-    return `<div class="carte-adj"><span class="jp">${a.jp}</span>${a.kana !== a.jp ? `<small class="jp">${a.kana}</small>` : ""}<small>${sens(a)}</small></div>`;
+    return `<div class="carte-adj"><span class="jp"${a.kana !== a.jp ? " data-sans-furigana" : ""}>${a.jp}</span>${a.kana !== a.jp ? `<small class="jp">${a.kana}</small>` : ""}<small>${sens(a)}</small></div>`;
   }
 
   function poserQuestion() {

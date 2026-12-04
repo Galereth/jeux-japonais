@@ -42,6 +42,14 @@ Une fois le dépôt sur GitHub, on peut l'activer avec **GitHub Pages** (Setting
 - **Memory** (`jeux/memory/`) : retrouver les paires — mot japonais ↔ français, mot en kanji ↔ lecture en kana,
   ou kanji ↔ sens. 6, 8 ou 10 paires, avec coups, chrono et record gardé dans le navigateur.
 
+## Furigana
+
+Les kanji qui ne font pas encore partie des fiches kanji (東京, 祖母, 煩い…) ont leur lecture affichée
+**sous** le kanji, dans tous les jeux. Les lectures viennent des données des cours (`data/`).
+Exception : là où la lecture est la réponse (三匹 → さんびき, memory « kanji ↔ lecture »), pas de furigana.
+Le bouton « ふりがな » en haut de chaque jeu les masque ou les remet (choix gardé dans le navigateur).
+Le code est dans `js/furigana.js` ; quand un kanji est ajouté aux fiches, il perd ses furigana automatiquement.
+
 ## Tests
 
 Les tests tournent automatiquement sur GitHub à chaque envoi (onglet **Actions**).
@@ -66,6 +74,7 @@ index.html            page d'accueil
 css/style.css         style commun
 js/logique.js         logique des jeux, sans affichage (testée)
 js/commun.js          audio japonais, sauvegarde
+js/furigana.js        furigana des kanji pas encore étudiés
 data/vocabulaire.js   vocabulaire des fiches de cours, rangé par leçon
 data/kana.js          hiragana et katakana, rangés par groupe
 data/kanji.js         kanji des fiches de cours (lectures, sens, exemples)

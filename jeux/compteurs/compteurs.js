@@ -116,10 +116,14 @@
 
     const scene = $("scene");
     const question = $("question");
+    // Pas de furigana là où la lecture est la réponse.
+    question.toggleAttribute("data-sans-furigana", q.mode === "lecture");
+    // Les choix affichent déjà leur lecture (三匹 さんびき, 匹 ひき).
+    $("reponses").setAttribute("data-sans-furigana", "");
     if (q.mode === "combien") {
       $("consigne").textContent = "Combien y en a-t-il ?";
       scene.innerHTML = `<div class="emojis">${Array(q.n).fill(`<span>${q.chose.emoji}</span>`).join("")}</div>`;
-      question.innerHTML = `<span class="mot">${q.chose.jp}</span> <span class="mot-lecture">${q.chose.kana}</span>`;
+      question.innerHTML = `<span class="mot" data-sans-furigana>${q.chose.jp}</span> <span class="mot-lecture">${q.chose.kana}</span>`;
       question.className = "kana-question jp petit";
     } else if (q.mode === "lecture") {
       $("consigne").textContent = "Comment ça se lit ?";
@@ -129,7 +133,7 @@
     } else {
       $("consigne").textContent = "Quel compteur utilise-t-on ?";
       scene.innerHTML = `<div class="emojis"><span>${q.chose.emoji}</span></div>`;
-      question.innerHTML = `<span class="mot">${q.chose.jp}</span> <span class="mot-lecture">${q.chose.kana} · ${q.chose.fr[0]}</span>`;
+      question.innerHTML = `<span class="mot" data-sans-furigana>${q.chose.jp}</span> <span class="mot-lecture">${q.chose.kana} · ${q.chose.fr[0]}</span>`;
       question.className = "kana-question jp petit";
     }
 

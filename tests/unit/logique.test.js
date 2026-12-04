@@ -601,3 +601,68 @@ test.describe("どう / どんな", () => {
     }
   });
 });
+
+test.describe("furigana", () => {
+  const F = require("../../js/furigana.js");
+  const fichiers = ["data/vocabulaire.js", "data/adjectifs.js", "data/famille.js", "data/compteurs.js", "data/interrogatifs.js", "data/kanji.js"];
+  const win = Object.assign({}, ...fichiers.map(f => chargerDonnees(f)));
+  const lexique = F.construireLexique(win);
+  const connus = F.kanjiConnus(win);
+  // Kanji non étudiés restés hors furigana dans un texte.
+  const oublis = texte => {
+    const html = F.enHtml(texte, lexique) || texte;
+    return [...html.replace(/<ruby[^>]*>.*?<\/ruby>/g, "")].filter(c => /[一-龯]/.test(c) && !connus.has(c));
+  };
+
+  test.it("les 44 kanji étudiés sont connus, et un mot qui n'utilise qu'eux n'a pas de furigana", () => {
+    assert.equal(connus.size, 44);
+    assert.equal(F.enHtml("大きい山です。", lexique), null);
+    assert.ok(!F.aKanjiInconnu("先生", connus));
+    assert.ok(F.aKanjiInconnu("東京", connus));
+  });
+
+  test.it("place la lecture sur les kanji seulement, pas sur le kana autour", () => {
+    assert.deepEqual({ ...F.decouper("珍しい", "めずらしい") }, { avant: "", kanji: "珍", lecture: "めずら", apres: "しい" });
+    assert.deepEqual({ ...F.decouper("お寺", "おてら") }, { avant: "お", kanji: "寺", lecture: "てら", apres: "" });
+    assert.equal(F.enHtml("東京", lexique), '<ruby class="furi">東京<rt>とうきょう</rt></ruby>');
+  });
+
+  test.it("le mot le plus long l'emporte (三匹 → さんびき, pas 匹 seul)", () => {
+    assert.ok(F.enHtml("猫が三匹います。", lexique).includes("<rt>さんびき</rt>"));
+  });
+
+  test.it("tous les mots des données qui ont un kanji non étudié reçoivent leur lecture", () => {
+    const mots = [
+      ...win.VOCABULAIRE.flatMap(l => l.mots.map(m => m.jp)),
+      ...win.ADJECTIFS.flatMap(l => [...l.adjectifs, ...l.sujets, ...l.noms].map(x => x.jp)),
+      ...win.FAMILLE.flatMap(m => [m.moi.jp, m.vous.jp]),
+      ...win.COMPTEURS.flatMap(c => c.choses.map(x => x.jp)),
+      ...win.INTERROGATIFS.themes.map(t => t.jp)
+    ];
+    const manques = mots.filter(m => oublis(m).length);
+    assert.deepEqual(manques, []);
+  });
+
+  test.it("toutes les phrases fabriquées par les jeux sont couvertes", () => {
+    const tous = win.ADJECTIFS.flatMap(l => l.adjectifs);
+    const phrases = [];
+    for (const l of win.ADJECTIFS) {
+      for (const s of l.sujets) {
+        for (const [a, b] of L.pairesAdjectifs(l.adjectifs, win.ADJECTIFS_CONTRAIRES)) {
+          phrases.push(L.phraseLiee(s, a, b), ...L.piegesPhraseLiee(s, a, b));
+        }
+        for (const a of l.adjectifs) phrases.push(L.phraseAmari(s, a), ...L.piegesAmari(s, a));
+      }
+      for (const n of l.noms) for (const a of l.adjectifs) phrases.push(L.adjectifDevantNom(a, n));
+    }
+    for (const a of tous) phrases.push(L.negatifAdjectif(a), ...L.piegesNegatif(a), L.affirmatifAdjectif(a));
+    for (const t of win.INTERROGATIFS.themes) {
+      const nom = win.INTERROGATIFS.noms[t.nom];
+      phrases.push(L.questionDou(t), L.questionDonna(t, nom), ...L.questionsFausses(t, nom));
+    }
+    for (const m of win.FAMILLE) phrases.push(`私は${m.moi.jp}がいます。`, `田中さんは${m.vous.jp}がいますか。`);
+    for (const c of win.COMPTEURS) for (const x of c.choses) for (let n = 1; n <= 10; n++) phrases.push(`${x.jp}が${win.CHIFFRES[n - 1][0]}${c.k}います。`);
+    const manques = [...new Set(phrases.filter(p => oublis(p).length))];
+    assert.deepEqual(manques.slice(0, 10), []);
+  });
+});

@@ -62,7 +62,7 @@
     trouvees = 0; coups = 0; retournees = []; bloque = false;
 
     const cartes = Commun.melanger(paires.flatMap(p => [
-      { paire: p.id, texte: p.a, jp: p.aJp },
+      { paire: p.id, texte: p.a, jp: p.aJp, cote: "a" },
       { paire: p.id, texte: p.b, jp: p.bJp }
     ]));
 
@@ -73,7 +73,8 @@
       const el = document.createElement("button");
       el.className = "memo";
       el.dataset.paire = c.paire;
-      el.innerHTML = `<div class="memo-int"><div class="memo-dos"><span class="jp">遊</span></div><div class="memo-face"><span></span></div></div>`;
+      el.innerHTML = `<div class="memo-int"><div class="memo-dos" data-sans-furigana><span class="jp">遊</span></div><div class="memo-face"><span></span></div></div>`;
+      if (type === "lecture" && c.cote === "a") el.querySelector(".memo-face").setAttribute("data-sans-furigana", "");
       const span = el.querySelector(".memo-face span");
       span.textContent = c.texte;
       const n = c.texte.length;

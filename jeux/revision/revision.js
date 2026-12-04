@@ -116,7 +116,7 @@
             ? `<div class="note-irr">⚠️ Lecture irrégulière : pas « ${Logique.lectureNaive(c, n, CHIFFRES)} » mais « ${bonne} ».</div>` : "";
           return {
             consigne: `Comment se lit ce nombre de ${c.nom.toLowerCase()} ?`,
-            texte: expr, jp: true, grand: true,
+            texte: expr, jp: true, grand: true, sansFurigana: true,
             choix: melanger([bonne, ...pieges]).map(l => ({ texte: l, juste: l === bonne, jp: true })),
             info: `<div class="jp">${expr}</div><div class="jp lect">${bonne}</div>${irr}`,
             son: bonne, resume: [`${expr}  ${bonne}`, `${n} — ${c.nom.toLowerCase()}`]
@@ -362,6 +362,7 @@
     const sujet = SUJETS.find(s => s.id === q.element.sujet);
     $("sujet").textContent = sujet.nom;
     $("consigne").textContent = q.consigne;
+    $("question").toggleAttribute("data-sans-furigana", !!q.sansFurigana);
     $("question").textContent = q.texte;
     $("question").className = "kana-question" + (q.jp ? " jp" : "") + (q.grand ? "" : q.petit ? " petit" : " moyen");
 

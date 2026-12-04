@@ -139,7 +139,7 @@
     if (k.on.length) lignes.push(`<div><span class="etiq">on</span><span class="jp">${k.on.join(" · ")}</span></div>`);
     lignes.push(`<div><span class="etiq">sens</span><span>${k.sens}</span></div>`);
     const exemples = k.ex.filter(([mot]) => mot !== k.k)
-      .map(([mot, lect, fr]) => `<li><span class="jp">${mot}</span> <span class="jp lect">${lect}</span> — ${fr}</li>`).join("");
+      .map(([mot, lect, fr]) => `<li><span class="jp" data-sans-furigana>${mot}</span> <span class="jp lect">${lect}</span> — ${fr}</li>`).join("");
     fiche.innerHTML = `<div class="grand jp">${k.k}</div><div class="infos">${lignes.join("")}${exemples ? `<ul>${exemples}</ul>` : ""}</div>`;
     fiche.classList.remove("cache");
   }

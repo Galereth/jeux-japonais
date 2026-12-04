@@ -4,6 +4,8 @@ const { test, expect } = require("@playwright/test");
 // Avant chaque test : pas de police Google (inutile et parfois lente), et on relève les erreurs JavaScript.
 test.beforeEach(async ({ page }, testInfo) => {
   await page.route(/fonts\.(googleapis|gstatic)\.com/, route => route.abort());
+  // Ces tests lisent le texte des pages : sans furigana (testés à part dans furigana.spec.js).
+  await page.addInitScript(() => { try { localStorage.setItem("jeux-japonais:furigana", "non"); } catch (e) { /* rien */ } });
   testInfo.erreurs = [];
   page.on("pageerror", e => testInfo.erreurs.push(e.message));
 });
@@ -425,7 +427,7 @@ test("adjectifs : devant un nom, な ou pas", async ({ page }) => {
   await page.getByRole("button", { name: "Commencer" }).click();
 
   for (let i = 0; i < 10; i++) {
-    const [adjJp, nomJp] = (await page.locator("#question").evaluate(e => e.childNodes[0].textContent + "|" + e.childNodes[2].textContent)).split("|");
+    const [adjJp, nomJp] = (await page.locator("#question > span").first().evaluate(e => e.childNodes[0].textContent + "|" + e.childNodes[2].textContent)).split("|");
     const type = await page.evaluate(j => window.ADJECTIFS.flatMap(l => l.adjectifs).find(a => a.jp === j).type, adjJp);
     // Première question : volontairement fausse, pour vérifier le message.
     const juste = i > 0;

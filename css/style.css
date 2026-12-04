@@ -516,3 +516,19 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   font: 600 .75rem system-ui, sans-serif;
 }
 @media (max-width: 520px) { .dialogue > div:not(.lect) { font-size: 1.05rem; } }
+
+/* --- Furigana (kanji pas encore étudiés) --- */
+ruby.furi { ruby-position: under; ruby-align: center; }
+ruby.furi rt { font-size: .45em; color: var(--gris); font-weight: 400; letter-spacing: 0; line-height: 1.1; }
+.reponse.bon ruby.furi rt, .reponse.mauvais ruby.furi rt { color: inherit; opacity: .8; }
+.bouton-furigana {
+  margin-left: auto; margin-right: 14px; padding: 4px 10px; font-size: .8rem;
+  background: var(--carte); border: 1px solid var(--trait); border-radius: 99px; color: var(--gris);
+}
+.bouton-furigana[aria-pressed="true"] { border-color: var(--rouge); color: var(--rouge); }
+header.entete a { white-space: nowrap; }
+@media (max-width: 520px) {
+  .bouton-furigana { margin-right: 8px; padding: 3px 8px; font-size: .72rem; }
+  header.entete { gap: 6px; }
+  header.entete a { font-size: .85rem; }
+}
