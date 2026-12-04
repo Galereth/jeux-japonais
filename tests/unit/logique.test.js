@@ -401,3 +401,74 @@ test.describe("adjectifs au négatif", () => {
     assert.ok(chiisai.includes("ちいさ") && chiisai.includes("い"));
   });
 });
+
+test.describe("relier deux adjectifs", () => {
+  const { ADJECTIFS, ADJECTIFS_CONTRAIRES } = chargerDonnees("data/adjectifs.js");
+  const tous = ADJECTIFS.flatMap(l => l.adjectifs);
+  const adj = jp => tous.find(a => a.jp === jp);
+  const paris = { jp: "パリ", kana: "パリ", fr: "Paris" };
+  const nara = { jp: "奈良", kana: "なら", fr: "Nara" };
+
+  test.it("forme de liaison : くて pour les adjectifs en い, で pour ceux en な, よくて pour いい", () => {
+    assert.equal(L.formeTe(adj("煩い")), "煩くて");
+    assert.equal(L.formeTe(adj("煩い"), "kana"), "うるさくて");
+    assert.equal(L.formeTe(adj("静か")), "静かで");
+    assert.equal(L.formeTe(adj("きれい")), "きれいで");
+    assert.equal(L.formeTe(adj("いい")), "よくて");
+  });
+
+  test.it("reproduit les exemples du cours 12", () => {
+    assert.equal(L.phraseLiee(paris, adj("煩い"), adj("汚い")), "パリは煩くて、汚いです。");
+    assert.equal(L.phraseLiee(paris, adj("有名"), adj("汚い")), "パリは有名ですが、汚いです。");
+    assert.equal(L.phraseLiee(nara, adj("静か"), adj("きれい")), "奈良は静かで、きれいです。");
+    assert.equal(L.phraseLiee(nara, adj("静か"), adj("きれい"), "kana"), "ならはしずかで、きれいです。");
+  });
+
+  test.it("liaison attendue selon les connotations", () => {
+    assert.equal(L.liaisonAttendue(adj("煩い"), adj("汚い")), "te");
+    assert.equal(L.liaisonAttendue(adj("きれい"), adj("おしゃれ")), "te");
+    assert.equal(L.liaisonAttendue(adj("有名"), adj("汚い")), "ga");
+    assert.equal(L.liaisonAttendue(adj("汚い"), adj("有名")), "ga");
+  });
+
+  test.it("pièges : jamais la bonne phrase, jamais « そして » quand c'est correct, et au moins 3", () => {
+    const paires = L.pairesAdjectifs(tous, ADJECTIFS_CONTRAIRES);
+    for (const [a, b] of paires) {
+      for (const champ of ["jp", "kana"]) {
+        const juste = L.phraseLiee(paris, a, b, champ);
+        const pieges = L.piegesPhraseLiee(paris, a, b, champ);
+        assert.ok(pieges.length >= 3, `${a.jp}/${b.jp} : ${pieges.length} pièges`);
+        assert.ok(!pieges.includes(juste), `${a.jp}/${b.jp}`);
+        if (L.liaisonAttendue(a, b) === "te") {
+          assert.ok(!pieges.some(p => p.includes("そして")), `${a.jp}/${b.jp} : そして est correct ici`);
+        }
+      }
+    }
+  });
+
+  test.it("avec des connotations opposées, くて/で et そして sont des pièges", () => {
+    const pieges = L.piegesPhraseLiee(paris, adj("有名"), adj("汚い"));
+    assert.ok(pieges.includes("パリは有名で、汚いです。"));
+    assert.ok(pieges.includes("パリは有名です。そして汚いです。"));
+  });
+
+  test.it("les étiquettes reconstituent la bonne phrase, pour toutes les paires", () => {
+    for (const [a, b] of L.pairesAdjectifs(tous, ADJECTIFS_CONTRAIRES)) {
+      const { reponse, tuiles } = L.morceauxPhraseLiee(paris, a, b, "kana");
+      assert.equal(reponse.join(""), L.phraseLiee(paris, a, b, "kana"), `${a.jp}/${b.jp}`);
+      for (const r of reponse) assert.ok(tuiles.includes(r), `${a.jp}/${b.jp} : « ${r} » absente`);
+      assert.equal(new Set(tuiles).size, tuiles.length);
+    }
+  });
+
+  test.it("paires : connotation connue, pas de contradiction, pas deux fois le même sens", () => {
+    const paires = L.pairesAdjectifs(tous, ADJECTIFS_CONTRAIRES);
+    const cles = new Set(paires.map(([a, b]) => a.jp + "|" + b.jp));
+    assert.ok(paires.length > 100);
+    assert.ok(paires.every(([a, b]) => a.conno && b.conno && a !== b));
+    assert.ok(!cles.has("静か|にぎやか") && !cles.has("にぎやか|静か"));
+    assert.ok(!cles.has("きれい|汚い") && !cles.has("汚い|きれい"));
+    assert.ok(!cles.has("優しい|親切"), "deux fois « gentil »");
+    assert.ok(cles.has("有名|汚い"));
+  });
+});

@@ -264,3 +264,28 @@ test.describe("Adjectifs", () => {
     assert.equal(l2.filter(a => a.type === "na").length, 11);
   });
 });
+
+test.describe("Adjectifs : liaisons (cours 12)", () => {
+  const { ADJECTIFS, ADJECTIFS_CONTRAIRES } = chargerDonnees("data/adjectifs.js");
+  const tous = ADJECTIFS.flatMap(l => l.adjectifs);
+
+  test.it("les connotations valent « + » ou « - », et chaque leçon a des qualités et des défauts", () => {
+    for (const a of tous.filter(x => x.conno)) assert.ok(["+", "-"].includes(a.conno), a.jp);
+    for (const l of ADJECTIFS) {
+      assert.ok(l.adjectifs.some(a => a.conno === "+"), `leçon ${l.lecon} : aucune qualité`);
+      assert.ok(l.adjectifs.some(a => a.conno === "-"), `leçon ${l.lecon} : aucun défaut`);
+    }
+  });
+
+  test.it("chaque leçon a des sujets complets", () => {
+    for (const l of ADJECTIFS) {
+      assert.ok(l.sujets.length > 0, `leçon ${l.lecon}`);
+      for (const s of l.sujets) assert.ok(s.jp && s.kana && s.fr, JSON.stringify(s));
+    }
+  });
+
+  test.it("les paires contradictoires ne citent que des adjectifs existants", () => {
+    const mots = new Set(tous.map(a => a.jp));
+    for (const [x, y] of ADJECTIFS_CONTRAIRES) assert.ok(mots.has(x) && mots.has(y), `${x} / ${y}`);
+  });
+});

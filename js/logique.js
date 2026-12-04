@@ -273,6 +273,82 @@
     return { reponse, tuiles };
   }
 
+  // --- Relier deux adjectifs (cours 12) ---
+  // Forme de liaison : 煩い → 煩くて, 静か → 静かで (いい → よくて).
+  function formeTe(adj, champ = "jp") {
+    if (adj.te) return adj.te[champ];
+    const mot = adj[champ];
+    return adj.type === "i" ? mot.slice(0, -1) + "くて" : mot + "で";
+  }
+
+  // Même connotation → くて / で ; connotations opposées → ですが.
+  function liaisonAttendue(a, b) {
+    return a.conno === b.conno ? "te" : "ga";
+  }
+
+  // La phrase correcte, en une seule phrase.
+  function phraseLiee(sujet, a, b, champ = "jp") {
+    return liaisonAttendue(a, b) === "te"
+      ? `${sujet[champ]}は${formeTe(a, champ)}、${b[champ]}です。`
+      : `${sujet[champ]}は${a[champ]}ですが、${b[champ]}です。`;
+  }
+
+  // Phrases fausses typiques : mauvaise liaison, mauvaise forme, そして avec des connotations opposées…
+  function piegesPhraseLiee(sujet, a, b, champ = "jp") {
+    const s = sujet[champ], x = a[champ], y = b[champ];
+    const sansI = x.endsWith("い") ? x.slice(0, -1) : x;
+    const autreTe = a.type === "i" ? x + "で" : sansI + "くて";   // la forme de l'autre famille
+    const pieges = liaisonAttendue(a, b) === "te"
+      ? [
+          `${s}は${x}ですが、${y}です。`,           // が alors que les connotations sont les mêmes
+          `${s}は${autreTe}、${y}です。`,           // くて / で inversés
+          `${s}は${x}くて、${y}です。`,             // le い (ou rien) gardé devant くて
+          `${s}は${x}で、${y}です。`,
+          `${s}は${x}、${y}です。`                  // pas de liaison
+        ]
+      : [
+          `${s}は${formeTe(a, champ)}、${y}です。`, // くて / で alors que les connotations s'opposent
+          `${s}は${x}です。そして${y}です。`,        // そして interdit avec des connotations opposées
+          `${s}は${x}なですが、${y}です。`,
+          `${s}は${x}が、${y}です。`                // です oublié avant が
+        ];
+    const juste = phraseLiee(sujet, a, b, champ);
+    // そして avec deux phrases de même connotation est correct (cours 12) : jamais un piège.
+    const aussiJuste = `${s}は${x}です。そして${y}です。`;
+    return [...new Set(pieges)].filter(p => p !== juste && !(liaisonAttendue(a, b) === "te" && p === aussiJuste));
+  }
+
+  // Étiquettes pour construire la phrase liée. Le い final du 1er adjectif est séparé pour ne rien trahir.
+  function morceauxPhraseLiee(sujet, a, b, champ = "jp") {
+    const x = a[champ];
+    const base = x.endsWith("い") ? [x.slice(0, -1), "い"] : [x];
+    let reponse;
+    if (liaisonAttendue(a, b) === "te") {
+      if (a.te) reponse = [sujet[champ] + "は", a.te[champ].slice(0, -2), "くて", "、", b[champ], "です。"];
+      else if (a.type === "i") reponse = [sujet[champ] + "は", x.slice(0, -1), "くて", "、", b[champ], "です。"];
+      else reponse = [sujet[champ] + "は", ...base, "で", "、", b[champ], "です。"];
+    } else {
+      reponse = [sujet[champ] + "は", ...base, "ですが", "、", b[champ], "です。"];
+    }
+    const tuiles = [...new Set([...reponse, ...base, "くて", "で", "ですが", "、", "な"])];
+    return { reponse, tuiles };
+  }
+
+  // Paires d'adjectifs à relier : connotation connue, sens différents, pas contradictoires.
+  function pairesAdjectifs(adjectifs, contraires = []) {
+    const interdit = new Set(contraires.flatMap(([x, y]) => [x + "|" + y, y + "|" + x]));
+    const premierSens = a => a.fr.split(",")[0].trim();
+    const avecConno = adjectifs.filter(a => a.conno);
+    const paires = [];
+    for (const a of avecConno) {
+      for (const b of avecConno) {
+        if (a === b || interdit.has(a.jp + "|" + b.jp) || premierSens(a) === premierSens(b)) continue;
+        paires.push([a, b]);
+      }
+    }
+    return paires;
+  }
+
   const Logique = {
     melanger, difficulte, enregistrer, trierParDifficulte, completer, choisirDistracteurs,
     normaliserRomaji, romajiAccepte, lecturesKanji, lectureAPrononcer, premiereLecture,
@@ -280,7 +356,8 @@
     lectureCompteur, lectureNaive, estIrreguliere, piegesCompteur,
     dateDuJour, joursEntre, majSerie, serieEnCours, repartir, estARevoir,
     autreRegistre, choixFamille, tutoyer,
-    negatifAdjectif, affirmatifAdjectif, negationsCorrectes, piegesNegatif, morceauxNegatif
+    negatifAdjectif, affirmatifAdjectif, negationsCorrectes, piegesNegatif, morceauxNegatif,
+    formeTe, liaisonAttendue, phraseLiee, piegesPhraseLiee, morceauxPhraseLiee, pairesAdjectifs
   };
 
   if (typeof module !== "undefined" && module.exports) module.exports = Logique;

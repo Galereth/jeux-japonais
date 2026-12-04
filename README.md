@@ -31,6 +31,9 @@ Une fois le dépôt sur GitHub, on peut l'activer avec **GitHub Pages** (Setting
 - **Adjectifs au négatif** (`jeux/adjectifs/`) : adjectifs des cours 9 et 10 (et leçon 3). い ou な ?, forme négative
   en QCM (小さくないです, 静かじゃありません, いい → よくないです), ou à construire avec des étiquettes.
   Les pièges du cours (きれい, 有名) reviennent plus souvent.
+- **Relier deux adjectifs** (`jeux/liaisons/`) : cours 12. Même connotation → 〜くて / 〜で (ou そして en deux phrases),
+  connotations opposées → 〜ですが. Modes : « Quelle liaison ? », la bonne phrase (4 choix), construire la phrase.
+  Les connotations (+ / −) sont dans `data/adjectifs.js`.
 - **Memory** (`jeux/memory/`) : retrouver les paires — mot japonais ↔ français, mot en kanji ↔ lecture en kana,
   ou kanji ↔ sens. 6, 8 ou 10 paires, avec coups, chrono et record gardé dans le navigateur.
 

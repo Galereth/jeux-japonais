@@ -22,6 +22,7 @@ test("l'accueil mène à tous les jeux et à la révision", async ({ page }) => 
     ["Compteurs", "Compteurs"],
     ["La famille", "La famille"],
     ["Adjectifs au négatif", "Adjectifs au négatif"],
+    ["Relier deux adjectifs", "Relier deux adjectifs"],
     ["Révision du jour", "Révision du jour"]
   ];
   for (const [tuile, titre] of jeux) {
@@ -306,4 +307,51 @@ test("adjectifs : きれい est un piège expliqué", async ({ page }) => {
     await page.getByRole("button", { name: "Suivant" }).click();
   }
   throw new Error("aucun piège dans 20 questions");
+});
+
+test("relier deux adjectifs : la bonne liaison, sans que la traduction ne la donne", async ({ page }) => {
+  await page.goto("/jeux/liaisons/");
+  await page.getByText("Quelle liaison ?").click();
+  await page.getByText("10 questions").click();
+  await page.getByRole("button", { name: "Commencer" }).click();
+
+  for (let i = 0; i < 10; i++) {
+    await expect(page.locator("#traduction")).toHaveText("");
+    const attendue = await page.evaluate(() => {
+      const mots = [...document.querySelectorAll("#paire .carte-adj .jp:first-child")].map(e => e.textContent);
+      const tous = window.ADJECTIFS.flatMap(l => l.adjectifs);
+      const [a, b] = mots.map(m => tous.find(x => x.jp === m));
+      return Logique.liaisonAttendue(a, b) === "ga" ? "〜ですが、" : a.type === "i" ? "〜くて、" : "〜で、";
+    });
+    await page.locator(".reponse", { hasText: attendue }).click();
+    await expect(page.locator("#retour")).toContainText("✓");
+    await expect(page.locator("#info")).toContainText("connotation");
+    await page.getByRole("button", { name: "Suivant" }).click();
+  }
+  await expect(page.locator("#score")).toHaveText("10 / 10");
+});
+
+test("relier deux adjectifs : construire la phrase avec les étiquettes", async ({ page }) => {
+  await page.goto("/jeux/liaisons/");
+  await page.getByText("Construire la phrase").click();
+  await page.getByText("10 questions").click();
+  await page.getByRole("button", { name: "Commencer" }).click();
+
+  for (let i = 0; i < 5; i++) {
+    const reponse = await page.evaluate(() => {
+      const mots = [...document.querySelectorAll("#paire .carte-adj .jp:first-child")].map(e => e.textContent);
+      const sujetJp = document.querySelector("#paire .sujet-adj").textContent.replace(/は$/, "");
+      const lecon = window.ADJECTIFS.find(l => l.sujets.some(s => s.jp === sujetJp));
+      const sujet = lecon.sujets.find(s => s.jp === sujetJp);
+      const tous = window.ADJECTIFS.flatMap(l => l.adjectifs);
+      const [a, b] = mots.map(m => tous.find(x => x.jp === m));
+      return Logique.morceauxPhraseLiee(sujet, a, b, "kana").reponse;
+    });
+    for (const morceau of reponse) {
+      await page.locator(".tuile-mot:not([disabled])").filter({ hasText: new RegExp(`^${morceau}$`) }).first().click();
+    }
+    await page.getByRole("button", { name: "Valider" }).click();
+    await expect(page.locator("#retour")).toContainText("✓");
+    await page.getByRole("button", { name: "Suivant" }).click();
+  }
 });
