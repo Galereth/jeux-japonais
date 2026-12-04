@@ -393,10 +393,12 @@ test("adjectifs : あまり, avec un message adapté à chaque erreur", async ({
 
   // Les suivantes : la bonne phrase, calculée depuis la page.
   for (let i = 2; i < 10; i++) {
+    // L'adjectif à utiliser est indiqué sous la question (つまらない et たいくつ veulent tous deux dire « ennuyeux »).
     const bonne = await page.evaluate(() => {
       const fr = document.getElementById("question").textContent;
+      const jp = document.querySelector("#traduction .jp").textContent;
       for (const l of window.ADJECTIFS) for (const s of l.sujets) for (const a of l.adjectifs) {
-        if (fr.includes(`${s.fr} n'est pas tellement ${a.fr.split(",")[0].trim()}.`)) return Logique.phraseAmari(s, a);
+        if (a.jp === jp && fr.includes(`${s.fr} n'est pas tellement`)) return Logique.phraseAmari(s, a);
       }
     });
     await page.locator(".reponse").filter({ hasText: new RegExp(`^\\d?${bonne}$`) }).click();

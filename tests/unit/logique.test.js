@@ -3,6 +3,14 @@ const assert = require("node:assert/strict");
 const L = require("../../js/logique.js");
 const { chargerDonnees, hasardFixe } = require("./aide");
 
+// Vrai si chaque morceau de `reponse` est disponible autant de fois que nécessaire dans `tuiles`.
+function constructible(reponse, tuiles) {
+  const stock = new Map();
+  for (const x of tuiles) stock.set(x, (stock.get(x) || 0) + 1);
+  return reponse.every(r => { const n = stock.get(r) || 0; stock.set(r, n - 1); return n > 0; });
+}
+
+
 test.describe("melanger", () => {
   test.it("garde les mêmes éléments sans modifier l'original", () => {
     const original = [1, 2, 3, 4, 5, 6];
@@ -387,10 +395,11 @@ test.describe("adjectifs au négatif", () => {
 
   test.it("les étiquettes permettent de construire la bonne réponse, et seulement avec les étiquettes données", () => {
     for (const a of tous) {
-      const { reponse, tuiles } = L.morceauxNegatif(a, "kana");
-      assert.equal(reponse.join(""), L.negatifAdjectif(a, "kana"), a.jp);
-      for (const r of reponse) assert.ok(tuiles.includes(r), `${a.jp} : étiquette « ${r} » absente`);
-      assert.equal(new Set(tuiles).size, tuiles.length, `${a.jp} : étiquette en double`);
+      for (const champ of ["jp", "kana"]) {
+        const { reponse, tuiles } = L.morceauxNegatif(a, champ);
+        assert.equal(reponse.join(""), L.negatifAdjectif(a, champ), a.jp);
+        assert.ok(constructible(reponse, tuiles), `${a.jp} : impossible à construire avec ${tuiles.join("・")}`);
+      }
     }
   });
 
@@ -454,10 +463,11 @@ test.describe("relier deux adjectifs", () => {
 
   test.it("les étiquettes reconstituent la bonne phrase, pour toutes les paires", () => {
     for (const [a, b] of L.pairesAdjectifs(tous, ADJECTIFS_CONTRAIRES)) {
-      const { reponse, tuiles } = L.morceauxPhraseLiee(paris, a, b, "kana");
-      assert.equal(reponse.join(""), L.phraseLiee(paris, a, b, "kana"), `${a.jp}/${b.jp}`);
-      for (const r of reponse) assert.ok(tuiles.includes(r), `${a.jp}/${b.jp} : « ${r} » absente`);
-      assert.equal(new Set(tuiles).size, tuiles.length);
+      for (const champ of ["jp", "kana"]) {
+        const { reponse, tuiles } = L.morceauxPhraseLiee(paris, a, b, champ);
+        assert.equal(reponse.join(""), L.phraseLiee(paris, a, b, champ), `${a.jp}/${b.jp}`);
+        assert.ok(constructible(reponse, tuiles), `${a.jp}/${b.jp} : impossible à construire avec ${tuiles.join("・")}`);
+      }
     }
   });
 
@@ -503,5 +513,17 @@ test.describe("あまり + négatif", () => {
         assert.equal(new Set(pieges).size, pieges.length, a.jp);
       }
     }
+  });
+});
+
+test.describe("étiquettes : cas du double い", () => {
+  const { ADJECTIFS } = chargerDonnees("data/adjectifs.js");
+  const tous = ADJECTIFS.flatMap(l => l.adjectifs);
+  const adj = jp => tous.find(a => a.jp === jp);
+  test.it("いいですが : les deux い sont disponibles", () => {
+    const { reponse, tuiles } = L.morceauxPhraseLiee({ jp: "パリ", kana: "パリ" }, adj("いい"), adj("汚い"), "kana");
+    assert.deepEqual(reponse.slice(1, 4), ["い", "い", "ですが"]);
+    assert.equal(tuiles.filter(x => x === "い").length, 2);
+    assert.ok(constructible(reponse, tuiles));
   });
 });

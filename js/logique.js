@@ -269,7 +269,8 @@
     else if (mot.endsWith("い")) reponse = [mot.slice(0, -1), "い", "じゃ", "ありません"];
     else reponse = [mot, "じゃ", "ありません"];
     const base = mot.endsWith("い") ? [mot.slice(0, -1), "い"] : [mot];
-    const tuiles = [...new Set([...base, ...reponse, "く", "ない", "です", "じゃ", "ありません", "な"])];
+    const leurres = [...new Set([...base, "く", "ない", "です", "じゃ", "ありません", "な"])].filter(t => !reponse.includes(t));
+    const tuiles = [...reponse, ...leurres];
     return { reponse, tuiles };
   }
 
@@ -349,7 +350,9 @@
     } else {
       reponse = [sujet[champ] + "は", ...base, "ですが", "、", b[champ], "です。"];
     }
-    const tuiles = [...new Set([...reponse, ...base, "くて", "で", "ですが", "、", "な"])];
+    // Toutes les étiquettes de la réponse (même en double, comme い・い pour いいですが), puis des leurres.
+    const leurres = [...new Set([...base, "くて", "で", "ですが", "、", "な"])].filter(t => !reponse.includes(t));
+    const tuiles = [...reponse, ...leurres];
     return { reponse, tuiles };
   }
 
