@@ -226,13 +226,61 @@
     return texte.replace(/\bmon\b/g, "ton").replace(/\bma\b/g, "ta").replace(/\bmes\b/g, "tes");
   }
 
+  // --- Adjectifs ---
+  // Forme négative polie, selon le cours 10 : 小さい → 小さくないです, 静か → 静かじゃありません, いい → よくないです.
+  // `champ` : "jp" (écriture usuelle) ou "kana" (lecture).
+  function negatifAdjectif(adj, champ = "jp") {
+    if (adj.exception) return adj.exception[champ];
+    const mot = adj[champ];
+    return adj.type === "i" ? mot.slice(0, -1) + "くないです" : mot + "じゃありません";
+  }
+
+  function affirmatifAdjectif(adj, champ = "jp") {
+    return adj[champ] + "です";
+  }
+
+  // Autres négations correctes : jamais proposées comme pièges.
+  function negationsCorrectes(adj, champ = "jp") {
+    const mot = adj[champ];
+    if (adj.exception) return [adj.exception[champ], "よくありません"];
+    if (adj.type === "i") return [mot.slice(0, -1) + "くないです", mot.slice(0, -1) + "くありません"];
+    return [mot + "じゃありません", mot + "ではありません", mot + "じゃないです", mot + "ではないです"];
+  }
+
+  // Erreurs typiques : appliquer la règle de l'autre famille, garder le い, ajouter な…
+  function piegesNegatif(adj, champ = "jp") {
+    const mot = adj[champ];
+    const sansI = mot.endsWith("い") ? mot.slice(0, -1) : mot;
+    const pieges = adj.type === "i"
+      ? [mot + "じゃありません", mot + "くないです", mot + "ないです", sansI + "くないじゃありません", sansI + "じゃありません"]
+      : [sansI + "くないです", mot + "くないです", mot + "なじゃありません", mot + "ないです", mot + "くないじゃありません"];
+    if (adj.exception) pieges.unshift("いくないです", "よいじゃありません");
+    const correctes = new Set(negationsCorrectes(adj, champ));
+    return [...new Set(pieges)].filter(p => !correctes.has(p));
+  }
+
+  // Étiquettes pour construire la forme négative. `reponse` = la bonne suite d'étiquettes.
+  // On coupe toujours le い final (même pour きれい) pour ne pas trahir la famille de l'adjectif.
+  function morceauxNegatif(adj, champ = "jp") {
+    const mot = adj[champ];
+    let reponse;
+    if (adj.exception) reponse = ["よ", "く", "ない", "です"];
+    else if (adj.type === "i") reponse = [mot.slice(0, -1), "く", "ない", "です"];
+    else if (mot.endsWith("い")) reponse = [mot.slice(0, -1), "い", "じゃ", "ありません"];
+    else reponse = [mot, "じゃ", "ありません"];
+    const base = mot.endsWith("い") ? [mot.slice(0, -1), "い"] : [mot];
+    const tuiles = [...new Set([...base, ...reponse, "く", "ない", "です", "じゃ", "ありません", "な"])];
+    return { reponse, tuiles };
+  }
+
   const Logique = {
     melanger, difficulte, enregistrer, trierParDifficulte, completer, choisirDistracteurs,
     normaliserRomaji, romajiAccepte, lecturesKanji, lectureAPrononcer, premiereLecture,
     motsPourMemory, selectionnerPaires, positionCarteRatee, formatTemps, estNouveauRecord,
     lectureCompteur, lectureNaive, estIrreguliere, piegesCompteur,
     dateDuJour, joursEntre, majSerie, serieEnCours, repartir, estARevoir,
-    autreRegistre, choixFamille, tutoyer
+    autreRegistre, choixFamille, tutoyer,
+    negatifAdjectif, affirmatifAdjectif, negationsCorrectes, piegesNegatif, morceauxNegatif
   };
 
   if (typeof module !== "undefined" && module.exports) module.exports = Logique;

@@ -21,6 +21,7 @@ test("l'accueil mène à tous les jeux et à la révision", async ({ page }) => 
     ["Memory", "Memory"],
     ["Compteurs", "Compteurs"],
     ["La famille", "La famille"],
+    ["Adjectifs au négatif", "Adjectifs au négatif"],
     ["Révision du jour", "Révision du jour"]
   ];
   for (const [tuile, titre] of jeux) {
@@ -192,7 +193,7 @@ test("révision du jour : une erreur au quiz de kana remonte dans la révision, 
   await expect(page.locator("#choix-sujets")).toContainText("1 à revoir");
 
   // Révision express : uniquement les kana, le kana raté doit être posé.
-  for (const sujet of ["Vocabulaire", "Kanji", "Compteurs", "Famille"]) await page.locator("#choix-sujets label", { hasText: sujet }).click();
+  for (const sujet of ["Vocabulaire", "Kanji", "Compteurs", "Famille", "Adjectifs"]) await page.locator("#choix-sujets label", { hasText: sujet }).click();
   await page.getByText("Express").click();
   await page.getByRole("button", { name: "Commencer la révision" }).click();
 
@@ -254,4 +255,55 @@ test("famille : se tromper de registre est expliqué", async ({ page }) => {
   }, moi);
   await reponseDouble(page, piege).click();
   await expect(page.locator("#retour")).toContainText("C'est la bonne personne");
+});
+
+test("adjectifs : construire la forme négative avec les étiquettes", async ({ page }) => {
+  await page.goto("/jeux/adjectifs/");
+  await page.getByText("Revoir la règle").click();
+  await expect(page.locator(".regles")).toContainText("よくない");
+
+  await page.getByText("Construire la forme négative").click();
+  await page.getByText("10 questions").click();
+  await page.getByRole("button", { name: "Commencer" }).click();
+
+  for (let i = 0; i < 10; i++) {
+    const reponse = await page.evaluate(() => {
+      const t = document.getElementById("question").textContent;
+      const a = window.ADJECTIFS.flatMap(l => l.adjectifs).find(x => t.startsWith(x.jp + "です"));
+      return Logique.morceauxNegatif(a, "kana").reponse;
+    });
+    // Une erreur volontaire puis effacement, sur la première question.
+    if (i === 0) {
+      await page.locator(".tuile-mot", { hasText: /^な$/ }).click();
+      await page.getByRole("button", { name: "Effacer" }).click();
+      await expect(page.locator("#ligne-reponse")).toContainText("Touche les étiquettes");
+    }
+    for (const morceau of reponse) {
+      await page.locator(".tuile-mot:not([disabled])").filter({ hasText: new RegExp(`^${morceau}$`) }).first().click();
+    }
+    await page.getByRole("button", { name: "Valider" }).click();
+    await expect(page.locator("#retour")).toContainText("✓");
+    await page.getByRole("button", { name: "Suivant" }).click();
+  }
+  await expect(page.locator("#score")).toHaveText("10 / 10");
+});
+
+test("adjectifs : きれい est un piège expliqué", async ({ page }) => {
+  await page.goto("/jeux/adjectifs/");
+  await page.getByText("い ou な ?").click();
+  await page.getByText("20 questions").click();
+  await page.getByRole("button", { name: "Commencer" }).click();
+  // Les pièges reviennent deux fois plus : on cherche きれい ou 有名 dans la série.
+  for (let i = 0; i < 20; i++) {
+    const mot = await page.locator("#question").innerText();
+    const estPiege = /きれい|有名/.test(mot);
+    await page.getByRole("button", { name: estPiege ? "Adjectif en い" : "Adjectif en な" }).click();
+    if (estPiege) {
+      await expect(page.locator("#retour")).toContainText("Non, c'est un adjectif en な");
+      await expect(page.locator("#info")).toContainText("Piège");
+      return;
+    }
+    await page.getByRole("button", { name: "Suivant" }).click();
+  }
+  throw new Error("aucun piège dans 20 questions");
 });

@@ -225,3 +225,42 @@ test.describe("Famille", () => {
     }
   });
 });
+
+test.describe("Adjectifs", () => {
+  const { ADJECTIFS } = chargerDonnees("data/adjectifs.js");
+  const tous = ADJECTIFS.flatMap(l => l.adjectifs);
+
+  test.it("chaque adjectif a son écriture, sa lecture, sa traduction et sa famille", () => {
+    for (const a of tous) {
+      assert.ok(a.jp && a.kana && a.fr, JSON.stringify(a));
+      assert.match(a.kana, KANA_OU_PONCTUATION, `${a.jp} : « ${a.kana} »`);
+      assert.ok(["i", "na"].includes(a.type), `${a.jp} : famille « ${a.type} »`);
+    }
+  });
+
+  test.it("les adjectifs en い finissent bien par い (écriture et lecture)", () => {
+    for (const a of tous.filter(x => x.type === "i")) {
+      assert.ok(a.jp.endsWith("い") && a.kana.endsWith("い"), a.jp);
+    }
+  });
+
+  test.it("les pièges marqués sont des adjectifs en な dont la lecture finit par い", () => {
+    const pieges = tous.filter(a => a.piege).map(a => a.jp);
+    assert.deepEqual([...pieges].sort(), ["きれい", "有名"].sort());
+    for (const a of tous.filter(x => x.piege)) {
+      assert.equal(a.type, "na", a.jp);
+      assert.ok(a.kana.endsWith("い"), a.jp);
+    }
+  });
+
+  test.it("aucun adjectif en double", () => {
+    const mots = tous.map(a => a.jp);
+    assert.equal(new Set(mots).size, mots.length);
+  });
+
+  test.it("la liste du cours 9 est complète (20 en い, 10 en な, plus 便利)", () => {
+    const l2 = ADJECTIFS.find(l => l.lecon === 2).adjectifs;
+    assert.equal(l2.filter(a => a.type === "i").length, 20);
+    assert.equal(l2.filter(a => a.type === "na").length, 11);
+  });
+});

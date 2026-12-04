@@ -8,7 +8,8 @@
     kana: "kana-stats",
     kanji: "kanji-stats",
     compteurs: "compteurs-stats",
-    famille: "famille-stats"
+    famille: "famille-stats",
+    adjectifs: "adjectifs-stats"
   };
   const stats = Object.fromEntries(Object.entries(STOCKS).map(([s, cle]) => [s, Commun.lire(cle, {})]));
 
@@ -17,7 +18,8 @@
     { id: "kana", nom: "Kana", emoji: "かな" },
     { id: "kanji", nom: "Kanji", emoji: "漢字" },
     { id: "compteurs", nom: "Compteurs", emoji: "何匹" },
-    { id: "famille", nom: "Famille", emoji: "家族" }
+    { id: "famille", nom: "Famille", emoji: "家族" },
+    { id: "adjectifs", nom: "Adjectifs", emoji: "形容詞" }
   ];
 
   const reglages = Commun.lire("revision-reglages", { sujets: SUJETS.map(s => s.id) });
@@ -139,7 +141,25 @@
     })));
   }
 
-  const FABRIQUES = { vocab: elementsVocab, kana: elementsKana, kanji: elementsKanji, compteurs: elementsCompteurs, famille: elementsFamille };
+  function elementsAdjectifs() {
+    return window.ADJECTIFS.flatMap(l => l.adjectifs).map(a => ({
+      sujet: "adjectifs", cle: `negatif:${a.jp}`,
+      fabriquer: () => {
+        const bonne = Logique.negatifAdjectif(a);
+        const pieges = Logique.choisirDistracteurs(bonne, melanger(Logique.piegesNegatif(a)), x => x, 3);
+        const famille = a.type === "i" ? "adjectif en い" : "adjectif en な";
+        return {
+          consigne: `Mets à la forme négative (${a.fr.split(",")[0]}) :`,
+          texte: Logique.affirmatifAdjectif(a), jp: true,
+          choix: melanger([bonne, ...pieges]).map(t => ({ texte: t, juste: t === bonne, jp: true })),
+          info: `<div class="jp">${bonne}</div><div class="jp lect">${Logique.negatifAdjectif(a, "kana")}</div><div>${famille}${a.piege ? " ⚠ (finit par い, mais c'est un adjectif en な)" : ""}</div>`,
+          son: Logique.negatifAdjectif(a, "kana"), resume: [`${a.jp} → ${bonne}`, famille]
+        };
+      }
+    }));
+  }
+
+  const FABRIQUES = { vocab: elementsVocab, kana: elementsKana, kanji: elementsKanji, compteurs: elementsCompteurs, famille: elementsFamille, adjectifs: elementsAdjectifs };
   const elements = Object.fromEntries(SUJETS.map(s => [s.id, FABRIQUES[s.id]()]));
 
   // --- Bilan ---
@@ -221,7 +241,7 @@
     zone.innerHTML = "";
     q.choix.forEach((c, i) => {
       const b = document.createElement("button");
-      b.className = "reponse" + (c.jp ? " jp lecture-seule" : " texte");
+      b.className = "reponse" + (c.jp ? " jp lecture-seule" : " texte") + (c.texte.length > 9 ? " long" : "");
       b.innerHTML = `<span class="touche">${i + 1}</span><span></span>`;
       b.lastChild.textContent = c.texte;
       b.addEventListener("click", () => repondre(i));

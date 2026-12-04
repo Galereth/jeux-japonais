@@ -343,3 +343,61 @@ test.describe("famille", () => {
     assert.equal(L.autreRegistre("vous"), "moi");
   });
 });
+
+test.describe("adjectifs au négatif", () => {
+  const { ADJECTIFS } = chargerDonnees("data/adjectifs.js");
+  const tous = ADJECTIFS.flatMap(l => l.adjectifs);
+  const adj = jp => tous.find(a => a.jp === jp);
+
+  test.it("applique les règles du cours 10", () => {
+    assert.equal(L.negatifAdjectif(adj("小さい")), "小さくないです");
+    assert.equal(L.negatifAdjectif(adj("小さい"), "kana"), "ちいさくないです");
+    assert.equal(L.negatifAdjectif(adj("静か")), "静かじゃありません");
+    assert.equal(L.negatifAdjectif(adj("きれい")), "きれいじゃありません");
+    assert.equal(L.negatifAdjectif(adj("有名"), "kana"), "ゆうめいじゃありません");
+  });
+
+  test.it("いい → よくないです (exception)", () => {
+    assert.equal(L.negatifAdjectif(adj("いい")), "よくないです");
+    assert.equal(L.negatifAdjectif(adj("いい"), "kana"), "よくないです");
+  });
+
+  test.it("l'affirmatif ajoute です", () => {
+    assert.equal(L.affirmatifAdjectif(adj("静か")), "静かです");
+    assert.equal(L.affirmatifAdjectif(adj("大きい"), "kana"), "おおきいです");
+  });
+
+  test.it("les pièges ne contiennent jamais une forme correcte (même hors programme, comme 〜ではありません)", () => {
+    for (const a of tous) {
+      for (const champ of ["jp", "kana"]) {
+        const pieges = L.piegesNegatif(a, champ);
+        assert.ok(pieges.length >= 3, `${a.jp} : seulement ${pieges.length} pièges`);
+        const correctes = L.negationsCorrectes(a, champ);
+        for (const p of pieges) assert.ok(!correctes.includes(p), `${a.jp} : « ${p} » est correct`);
+        assert.equal(new Set(pieges).size, pieges.length, `${a.jp} : doublon`);
+      }
+    }
+  });
+
+  test.it("le piège principal est présent : appliquer la règle de l'autre famille", () => {
+    assert.ok(L.piegesNegatif(adj("大きい")).includes("大きいじゃありません"));
+    assert.ok(L.piegesNegatif(adj("きれい")).includes("きれくないです"));
+    assert.ok(L.piegesNegatif(adj("いい")).includes("いくないです"));
+  });
+
+  test.it("les étiquettes permettent de construire la bonne réponse, et seulement avec les étiquettes données", () => {
+    for (const a of tous) {
+      const { reponse, tuiles } = L.morceauxNegatif(a, "kana");
+      assert.equal(reponse.join(""), L.negatifAdjectif(a, "kana"), a.jp);
+      for (const r of reponse) assert.ok(tuiles.includes(r), `${a.jp} : étiquette « ${r} » absente`);
+      assert.equal(new Set(tuiles).size, tuiles.length, `${a.jp} : étiquette en double`);
+    }
+  });
+
+  test.it("les étiquettes ne trahissent pas la famille : le い final est toujours séparé", () => {
+    const kirei = L.morceauxNegatif(adj("きれい"), "kana").tuiles;
+    const chiisai = L.morceauxNegatif(adj("小さい"), "kana").tuiles;
+    assert.ok(kirei.includes("きれ") && kirei.includes("い"));
+    assert.ok(chiisai.includes("ちいさ") && chiisai.includes("い"));
+  });
+});

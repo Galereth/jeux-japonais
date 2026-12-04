@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Adjectifs au négatif — Jeux de japonais</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../css/style.css?v=10">
+</head>
+<body>
+  <main class="page">
+    <header class="entete">
+      <a href="../../index.html">← Tous les jeux</a>
+      <a href="#" id="lien-reglages" class="cache">Changer les réglages</a>
+    </header>
+
+    <!-- Écran 1 : réglages -->
+    <section id="ecran-reglages">
+      <h1><span class="hanko">形容詞</span>Adjectifs au négatif</h1>
+      <p class="sous-titre">Adjectif en い ou en な ? Puis à la forme négative : 小さくないです, 静かじゃありません.</p>
+
+      <details class="panneau rappel">
+        <summary>Revoir la règle (cours 10)</summary>
+        <div class="regles">
+          <div class="regle">
+            <h3>Adjectifs en い</h3>
+            <p class="jp exemple">小さ<b>い</b>です → 小さ<b>くない</b>です</p>
+            <p>Le い final devient くない. <strong>On garde です !</strong></p>
+            <p>⚠ Exception : いいです → <span class="jp"><b>よくない</b>です</span></p>
+          </div>
+          <div class="regle">
+            <h3>Adjectifs en な</h3>
+            <p class="jp exemple">静か<b>です</b> → 静か<b>じゃありません</b></p>
+            <p>L'adjectif ne change pas : です devient じゃありません.</p>
+            <p>⚠ Pièges : <span class="jp">きれい</span> et <span class="jp">有名（ゆうめい）</span> finissent par い, mais ce sont des adjectifs en な.</p>
+          </div>
+        </div>
+      </details>
+
+      <div class="panneau">
+        <h2>Adjectifs</h2>
+        <div class="choix" id="choix-lecons"></div>
+      </div>
+
+      <div class="panneau">
+        <h2>Type de question</h2>
+        <div class="choix">
+          <label><input type="radio" name="mode" value="famille"> い ou な ?</label>
+          <label><input type="radio" name="mode" value="negatif" checked> Forme négative (4 choix)</label>
+          <label><input type="radio" name="mode" value="construire"> Construire la forme négative</label>
+          <label><input type="radio" name="mode" value="melange"> Un peu de tout</label>
+        </div>
+      </div>
+
+      <div class="panneau">
+        <h2>Options</h2>
+        <div class="choix">
+          <label><input type="radio" name="nombre" value="10"> 10 questions</label>
+          <label><input type="radio" name="nombre" value="20" checked> 20 questions</label>
+        </div>
+        <div class="choix" style="margin-top:8px">
+          <label><input type="checkbox" id="opt-audio" checked> Prononcer après chaque réponse</label>
+        </div>
+      </div>
+
+      <button class="btn-principal" id="btn-commencer">Commencer</button>
+    </section>
+
+    <!-- Écran 2 : quiz -->
+    <section id="ecran-jeu" class="cache">
+      <div class="progression">
+        <span id="txt-progression">0 / 0</span>
+        <div class="barre"><div id="barre"></div></div>
+        <span id="txt-serie" title="Bonnes réponses d'affilée"></span>
+      </div>
+
+      <div class="panneau question">
+        <button class="btn-audio cache" id="btn-audio" title="Écouter">🔊</button>
+        <div class="consigne" id="consigne"></div>
+        <div class="kana-question jp moyen" id="question"></div>
+        <div class="traduction" id="traduction"></div>
+        <div class="retour" id="retour"></div>
+        <div class="phrase-exemple cache" id="info"></div>
+      </div>
+
+      <div class="reponses" id="reponses"></div>
+
+      <div class="construction cache" id="construction">
+        <div class="ligne-reponse" id="ligne-reponse"></div>
+        <div class="tuiles" id="tuiles"></div>
+        <div class="actions-construction">
+          <button class="btn-secondaire" id="btn-effacer">↶ Effacer</button>
+          <button class="btn-principal" id="btn-valider">Valider</button>
+        </div>
+      </div>
+
+      <button class="btn-principal suivant cache" id="btn-suivant">Suivant →</button>
+      <p class="raccourcis" id="aide-clavier"></p>
+    </section>
+
+    <!-- Écran 3 : résultat -->
+    <section id="ecran-resultat" class="cache">
+      <div class="panneau resultat">
+        <h2>Quiz terminé !</h2>
+        <div class="score" id="score"></div>
+        <p id="txt-resultat"></p>
+        <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin-top:16px;">
+          <button class="btn-principal" id="btn-rejouer">Nouveau quiz</button>
+          <button class="btn-secondaire" id="btn-revoir">Revoir mes erreurs</button>
+        </div>
+        <ul class="liste-mots" id="liste-erreurs"></ul>
+      </div>
+    </section>
+  </main>
+
+  <script src="../../data/adjectifs.js?v=10"></script>
+  <script src="../../js/logique.js?v=10"></script>
+  <script src="../../js/commun.js?v=10"></script>
+  <script src="adjectifs.js?v=10"></script>
+</body>
+</html>
