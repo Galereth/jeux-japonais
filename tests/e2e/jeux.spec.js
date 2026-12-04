@@ -294,19 +294,23 @@ test("adjectifs : きれい est un piège expliqué", async ({ page }) => {
   await page.getByText("い ou な ?").click();
   await page.getByText("20 questions").click();
   await page.getByRole("button", { name: "Commencer" }).click();
-  // Les pièges reviennent deux fois plus : on cherche きれい ou 有名 dans la série.
-  for (let i = 0; i < 20; i++) {
-    const mot = await page.locator("#question").innerText();
-    const estPiege = /きれい|有名/.test(mot);
-    await page.getByRole("button", { name: estPiege ? "Adjectif en い" : "Adjectif en な" }).click();
-    if (estPiege) {
-      await expect(page.locator("#retour")).toContainText("Non, c'est un adjectif en な");
-      await expect(page.locator("#info")).toContainText("Piège");
-      return;
+  // Les pièges reviennent deux fois plus : on cherche きれい ou 有名 dans la série
+  // (et on relance une série si le hasard n'en a pas tiré, pour que le test reste fiable).
+  for (let serie = 0; serie < 5; serie++) {
+    for (let i = 0; i < 20; i++) {
+      const mot = await page.locator("#question").innerText();
+      const estPiege = /きれい|有名/.test(mot);
+      await page.getByRole("button", { name: estPiege ? "Adjectif en い" : "Adjectif en な" }).click();
+      if (estPiege) {
+        await expect(page.locator("#retour")).toContainText("Non, c'est un adjectif en な");
+        await expect(page.locator("#info")).toContainText("Piège");
+        return;
+      }
+      await page.getByRole("button", { name: "Suivant" }).click();
     }
-    await page.getByRole("button", { name: "Suivant" }).click();
+    await page.getByRole("button", { name: "Nouveau quiz" }).click();
   }
-  throw new Error("aucun piège dans 20 questions");
+  throw new Error("aucun piège dans 5 séries de 20 questions");
 });
 
 test("relier deux adjectifs : la bonne liaison, sans que la traduction ne la donne", async ({ page }) => {
