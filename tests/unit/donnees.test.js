@@ -289,3 +289,23 @@ test.describe("Adjectifs : liaisons (cours 12)", () => {
     for (const [x, y] of ADJECTIFS_CONTRAIRES) assert.ok(mots.has(x) && mots.has(y), `${x} / ${y}`);
   });
 });
+
+test.describe("Adjectifs : devant un nom (cours 9)", () => {
+  const { ADJECTIFS } = chargerDonnees("data/adjectifs.js");
+
+  test.it("chaque leçon a des noms à qualifier, complets", () => {
+    for (const l of ADJECTIFS) {
+      assert.ok(l.noms.length > 0, `leçon ${l.lecon}`);
+      for (const n of l.noms) {
+        assert.ok(n.jp && n.kana && n.fr, JSON.stringify(n));
+        assert.match(n.kana, HIRAGANA, n.jp);
+      }
+    }
+  });
+
+  test.it("les adjectifs exclus (sansNom) et les traductions dédiées (frNom) sont cohérents", () => {
+    const tous = ADJECTIFS.flatMap(l => l.adjectifs);
+    for (const a of tous.filter(x => x.frNom)) assert.ok(a.frNom.trim() && !a.sansNom, a.jp);
+    assert.deepEqual(Array.from(tous.filter(a => a.sansNom), a => a.jp).sort(), ["短い", "長い"].sort());
+  });
+});

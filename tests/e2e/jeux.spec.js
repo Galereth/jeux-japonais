@@ -21,7 +21,7 @@ test("l'accueil mène à tous les jeux et à la révision", async ({ page }) => 
     ["Memory", "Memory"],
     ["Compteurs", "Compteurs"],
     ["La famille", "La famille"],
-    ["Adjectifs au négatif", "Adjectifs au négatif"],
+    ["Les adjectifs", "Les adjectifs"],
     ["Relier deux adjectifs", "Relier deux adjectifs"],
     ["Révision du jour", "Révision du jour"]
   ];
@@ -260,7 +260,7 @@ test("famille : se tromper de registre est expliqué", async ({ page }) => {
 
 test("adjectifs : construire la forme négative avec les étiquettes", async ({ page }) => {
   await page.goto("/jeux/adjectifs/");
-  await page.getByText("Revoir la règle").click();
+  await page.getByText("Revoir les règles").click();
   await expect(page.locator(".regles")).toContainText("よくない");
 
   await page.getByText("Construire la forme négative").click();
@@ -410,4 +410,31 @@ test("adjectifs : あまり, avec un message adapté à chaque erreur", async ({
     await page.getByRole("button", { name: "Suivant" }).click();
   }
   await expect(page.locator("#score")).toHaveText("8 / 10");
+});
+
+test("adjectifs : devant un nom, な ou pas", async ({ page }) => {
+  await page.goto("/jeux/adjectifs/");
+  await page.getByText("Revoir les règles").click();
+  await expect(page.locator(".regles")).toContainText("静かな町");
+
+  await page.locator("input[name=mode][value=nom]").check();
+  await page.getByText("10 questions").click();
+  await page.getByRole("button", { name: "Commencer" }).click();
+
+  for (let i = 0; i < 10; i++) {
+    const [adjJp, nomJp] = (await page.locator("#question").evaluate(e => e.childNodes[0].textContent + "|" + e.childNodes[2].textContent)).split("|");
+    const type = await page.evaluate(j => window.ADJECTIFS.flatMap(l => l.adjectifs).find(a => a.jp === j).type, adjJp);
+    // Première question : volontairement fausse, pour vérifier le message.
+    const juste = i > 0;
+    const veutNa = type === "na";
+    await page.getByRole("button", { name: (veutNa === juste) ? "Ajouter な" : "Rien à ajouter" }).click();
+    if (juste) {
+      await expect(page.locator("#retour")).toContainText("✓");
+    } else {
+      await expect(page.locator("#retour")).toContainText(veutNa ? "il faut な devant le nom" : "rien à ajouter");
+    }
+    await expect(page.locator("#info")).toContainText(adjJp + (veutNa ? "な" : "") + nomJp + "です。");
+    await page.getByRole("button", { name: "Suivant" }).click();
+  }
+  await expect(page.locator("#score")).toHaveText("9 / 10");
 });

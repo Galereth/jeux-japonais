@@ -28,7 +28,8 @@ Une fois le dépôt sur GitHub, on peut l'activer avec **GitHub Pages** (Setting
   comme さんひき ou いちひき), « Quel compteur ? ». Tableau de rappel intégré, lectures irrégulières mises en avant.
 - **La famille** (`jeux/famille/`) : 私の家族 / ご家族 — choisir entre la forme modeste (母, 兄…) et la forme polie
   (お母さん, お兄さん…) selon de qui on parle. Modes : « Ma famille ou la vôtre ? », « Qui est-ce ? », arbre généalogique.
-- **Adjectifs au négatif** (`jeux/adjectifs/`) : adjectifs des cours 9 et 10 (et leçon 3). い ou な ?, forme négative
+- **Les adjectifs** (`jeux/adjectifs/`) : adjectifs des cours 9 et 10 (et leçon 3). い ou な ?, devant un nom
+  (大きい町 / 静かな町 : な ou pas ?), forme négative
   en QCM (小さくないです, 静かじゃありません, いい → よくないです), ou à construire avec des étiquettes.
   Mode あまり : « Ce n'est pas tellement grand » → あまり大きくないです (あまり toujours avec le négatif).
   Les pièges du cours (きれい, 有名) reviennent plus souvent.

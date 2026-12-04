@@ -2,9 +2,16 @@
 // type : "i" (adjectif en い) ou "na" (adjectif en な). piege : finit par い mais c'est un adjectif en な (⚠ du cours 9).
 // conno : connotation "+" (qualité) ou "-" (défaut), pour relier deux adjectifs (cours 12). Absente = neutre, pas utilisé pour les liaisons.
 // sujets : de qui ou de quoi on parle dans les phrases de la leçon.
+// frNom : traduction devant un nom (« un bon quartier »). sansNom : pas d'exercice « devant un nom » (« quelqu'un de long »).
 window.ADJECTIFS = [
   {
     lecon: 2, nom: "Leçon 2 — Mon pays, ma ville (cours 9 et 10)",
+    // Noms à qualifier (cours 9) : 大きい町, 静かな町. fr = nom masculin, pour accorder simplement.
+    noms: [
+      { jp: "町", kana: "まち", fr: "quartier" }, { jp: "国", kana: "くに", fr: "pays" },
+      { jp: "公園", kana: "こうえん", fr: "parc" }, { jp: "建物", kana: "たてもの", fr: "bâtiment" },
+      { jp: "お寺", kana: "おてら", fr: "temple" }
+    ],
     sujets: [
       { jp: "パリ", kana: "パリ", fr: "Paris" }, { jp: "リヨン", kana: "リヨン", fr: "Lyon" },
       { jp: "東京", kana: "とうきょう", fr: "Tôkyô" }, { jp: "京都", kana: "きょうと", fr: "Kyôto" },
@@ -19,7 +26,7 @@ window.ADJECTIFS = [
       { jp: "低い", kana: "ひくい", fr: "bas", type: "i" },
       { jp: "暑い", kana: "あつい", fr: "chaud", type: "i" },
       { jp: "寒い", kana: "さむい", fr: "froid", type: "i" },
-      { jp: "いい", kana: "いい", fr: "bien", conno: "+", type: "i", exception: { jp: "よくないです", kana: "よくないです" }, te: { jp: "よくて", kana: "よくて" } },
+      { jp: "いい", kana: "いい", fr: "bien", conno: "+", frNom: "bon", type: "i", exception: { jp: "よくないです", kana: "よくないです" }, te: { jp: "よくて", kana: "よくて" } },
       { jp: "汚い", kana: "きたない", fr: "sale", conno: "-", type: "i" },
       { jp: "煩い", kana: "うるさい", fr: "bruyant", conno: "-", type: "i" },
       { jp: "広い", kana: "ひろい", fr: "vaste, spacieux", conno: "+", type: "i" },
@@ -31,7 +38,7 @@ window.ADJECTIFS = [
       { jp: "つまらない", kana: "つまらない", fr: "ennuyeux, sans intérêt", conno: "-", type: "i" },
       { jp: "興味深い", kana: "きょうみぶかい", fr: "très intéressant", conno: "+", type: "i" },
       { jp: "すばらしい", kana: "すばらしい", fr: "magnifique", conno: "+", type: "i" },
-      { jp: "珍しい", kana: "めずらしい", fr: "rare, insolite", type: "i" },
+      { jp: "珍しい", kana: "めずらしい", fr: "rare, insolite", frNom: "insolite", type: "i" },
       { jp: "静か", kana: "しずか", fr: "calme", conno: "+", type: "na" },
       { jp: "にぎやか", kana: "にぎやか", fr: "animé", conno: "+", type: "na" },
       { jp: "安全", kana: "あんぜん", fr: "sûr", conno: "+", type: "na" },
@@ -47,6 +54,7 @@ window.ADJECTIFS = [
   },
   {
     lecon: 3, nom: "Leçon 3 — Décrire quelqu'un",
+    noms: [{ jp: "人", kana: "ひと", fr: "quelqu'un" }],
     sujets: [
       { jp: "田中さん", kana: "たなかさん", fr: "M. Tanaka" }, { jp: "私の兄", kana: "わたしのあに", fr: "Mon grand frère" },
       { jp: "私の父", kana: "わたしのちち", fr: "Mon père" }, { jp: "先生", kana: "せんせい", fr: "Le professeur" }
@@ -54,16 +62,16 @@ window.ADJECTIFS = [
     adjectifs: [
       { jp: "明るい", kana: "あかるい", fr: "gai, joyeux", conno: "+", type: "i" },
       { jp: "温かい", kana: "あたたかい", fr: "chaleureux", conno: "+", type: "i" },
-      { jp: "冷たい", kana: "つめたい", fr: "froid (personne)", conno: "-", type: "i" },
+      { jp: "冷たい", kana: "つめたい", fr: "froid (personne)", conno: "-", frNom: "froid", type: "i" },
       { jp: "優しい", kana: "やさしい", fr: "gentil, doux", conno: "+", type: "i" },
       { jp: "若い", kana: "わかい", fr: "jeune", type: "i" },
-      { jp: "長い", kana: "ながい", fr: "long", type: "i" },
-      { jp: "短い", kana: "みじかい", fr: "court", type: "i" },
+      { jp: "長い", kana: "ながい", fr: "long", sansNom: true, type: "i" },
+      { jp: "短い", kana: "みじかい", fr: "court", sansNom: true, type: "i" },
       { jp: "太い", kana: "ふとい", fr: "gros", type: "i" },
-      { jp: "元気", kana: "げんき", fr: "en forme", conno: "+", type: "na" },
+      { jp: "元気", kana: "げんき", fr: "en forme", conno: "+", frNom: "énergique", type: "na" },
       { jp: "親切", kana: "しんせつ", fr: "gentil, aimable", conno: "+", type: "na" },
       { jp: "真面目", kana: "まじめ", fr: "sérieux", conno: "+", type: "na" },
-      { jp: "ハンサム", kana: "ハンサム", fr: "beau (homme)", conno: "+", type: "na" }
+      { jp: "ハンサム", kana: "ハンサム", fr: "beau (homme)", conno: "+", frNom: "beau", type: "na" }
     ]
   }
 ];

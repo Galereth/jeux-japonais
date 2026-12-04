@@ -274,6 +274,26 @@
     return { reponse, tuiles };
   }
 
+  // --- Adjectif devant un nom (cours 9) ---
+  // Adjectif en い + nom (大きい町) ; adjectif en な + な + nom (静かな町).
+  function besoinDeNa(adj) {
+    return adj.type === "na";
+  }
+
+  function adjectifDevantNom(adj, nom, champ = "jp") {
+    return adj[champ] + (besoinDeNa(adj) ? "な" : "") + nom[champ];
+  }
+
+  // Adjectifs français qui se placent avant le nom (« un grand parc »).
+  const AVANT_LE_NOM = ["grand", "petit", "beau", "vieux", "nouveau", "jeune", "gros", "long", "court", "bon"];
+
+  // « C'est un parc calme. », « C'est un grand parc. », « C'est quelqu'un de gentil. »
+  function francaisDevantNom(adj, nom) {
+    const sens = adj.frNom || adj.fr.split(",")[0].trim();
+    if (nom.fr === "quelqu'un") return `C'est quelqu'un ${/^[aeéèêiîoôuh]/i.test(sens) ? "d'" : "de "}${sens}.`;
+    return AVANT_LE_NOM.includes(sens) ? `C'est un ${sens} ${nom.fr}.` : `C'est un ${nom.fr} ${sens}.`;
+  }
+
   // --- あまり + négatif (cours 10) ---
   // « Ce n'est pas tellement grand » : この町はあまり大きくないです。 あまり s'emploie toujours avec le négatif.
   function phraseAmari(sujet, adj, champ = "jp") {
@@ -380,7 +400,7 @@
     autreRegistre, choixFamille, tutoyer,
     negatifAdjectif, affirmatifAdjectif, negationsCorrectes, piegesNegatif, morceauxNegatif,
     formeTe, liaisonAttendue, phraseLiee, piegesPhraseLiee, morceauxPhraseLiee, pairesAdjectifs,
-    phraseAmari, piegesAmari
+    phraseAmari, piegesAmari, besoinDeNa, adjectifDevantNom, francaisDevantNom
   };
 
   if (typeof module !== "undefined" && module.exports) module.exports = Logique;

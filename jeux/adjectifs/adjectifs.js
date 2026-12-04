@@ -16,6 +16,7 @@
   const FAMILLE_NOM = { i: "adjectif en い", na: "adjectif en な" };
   // De qui / de quoi on parle dans les phrases avec あまり : les sujets de la leçon de l'adjectif.
   const SUJETS_DE = new Map(LECONS.flatMap(l => l.adjectifs.map(a => [a, l.sujets || []])));
+  const NOMS_DE = new Map(LECONS.flatMap(l => l.adjectifs.map(a => [a, l.noms || []])));
   const sens = a => a.fr.split(",")[0].trim();
   const pasTellement = (q) => `${q.sujet.fr} n'est pas tellement ${sens(q.adj)}.`;
   const pasDuTout = (q) => `${q.sujet.fr} n'est pas ${sens(q.adj)}.`;
@@ -40,10 +41,11 @@
 
   // --- Questions ---
   function creerQuestions(mode, nombre, adjectifs) {
-    const modes = mode === "melange" ? ["famille", "negatif", "construire", "amari"] : [mode];
+    const modes = mode === "melange" ? ["famille", "negatif", "construire", "amari", "nom"] : [mode];
+    const auHasard = t => t[Math.floor(Math.random() * t.length)];
     const candidats = modes.flatMap(m => adjectifs.flatMap(a => {
-      const sujets = SUJETS_DE.get(a) || [];
-      const q = { mode: m, adj: a, cle: `${m}:${a.jp}`, sujet: sujets[Math.floor(Math.random() * sujets.length)] };
+      if (m === "nom" && a.sansNom) return [];
+      const q = { mode: m, adj: a, cle: `${m}:${a.jp}`, sujet: auHasard(SUJETS_DE.get(a) || []), nom: auHasard(NOMS_DE.get(a) || []) };
       // Les pièges (きれい, 有名) et l'exception (いい) reviennent deux fois plus souvent.
       return a.piege || a.exception ? [q, { ...q }] : [q];
     }));
@@ -96,6 +98,16 @@
         { texte: "Adjectif en な", juste: a.type === "na" }
       ];
       $("aide-clavier").textContent = "Clavier : 1 = い · 2 = な · Entrée pour continuer";
+    } else if (q.mode === "nom") {
+      $("consigne").textContent = "Devant un nom : faut-il ajouter な ?";
+      $("question").innerHTML = `${a.jp}<span class="trou">？</span>${q.nom.jp}`
+        + `<span class="mot-lecture">${a.kana}＿${q.nom.kana}</span>`;
+      $("traduction").textContent = Logique.francaisDevantNom(a, q.nom);
+      choixActuels = [
+        { texte: `Ajouter な`, juste: Logique.besoinDeNa(a) },
+        { texte: `Rien à ajouter`, juste: !Logique.besoinDeNa(a) }
+      ];
+      $("aide-clavier").textContent = "Clavier : 1 = ajouter な · 2 = rien · Entrée pour continuer";
     } else if (q.mode === "amari") {
       $("consigne").textContent = "Comment dit-on en japonais ?";
       $("question").innerHTML = `« ${pasTellement(q)} »`;
@@ -129,7 +141,7 @@
 
     choixActuels.forEach((c, i) => {
       const b = document.createElement("button");
-      b.className = "reponse" + (q.mode === "famille" ? " texte famille-adj" : q.mode === "amari" ? " jp phrase-choix" : " jp lecture-seule")
+      b.className = "reponse" + (q.mode === "famille" || q.mode === "nom" ? " texte famille-adj" : q.mode === "amari" ? " jp phrase-choix" : " jp lecture-seule")
         + (q.mode !== "amari" && c.texte.length > 9 ? " long" : "");
       b.innerHTML = `<span class="touche">${i + 1}</span><span></span>`;
       b.lastChild.textContent = c.texte;
@@ -183,6 +195,23 @@
     conclure(choixActuels[i].juste, choixActuels[i].texte);
   }
 
+  function explicationNom(q) {
+    const a = q.adj;
+    const groupe = Logique.adjectifDevantNom(a, q.nom);
+    const kana = Logique.adjectifDevantNom(a, q.nom, "kana");
+    const regle = Logique.besoinDeNa(a)
+      ? `Adjectif en な : on ajoute <b class="jp">な</b> entre l'adjectif et le nom.`
+      : `Adjectif en い : il se place directement devant le nom, sans rien ajouter.`;
+    const piege = a.piege ? `<div class="note-irr">⚠ ${a.jp}（${a.kana}）finit par い, mais c'est un adjectif en な.</div>` : "";
+    const sansNom = Logique.besoinDeNa(a)
+      ? `<div class="lect">Mais sans nom, pas de な : <span class="jp">${a.jp}です。</span></div>` : "";
+    return {
+      html: `<div class="jp phrase-finale">${groupe}です。</div><div class="jp lect">${kana}です。</div>
+        <div>${Logique.francaisDevantNom(a, q.nom)}</div><div class="regle-appliquee">${regle}</div>${piege}${sansNom}`,
+      son: kana + "です"
+    };
+  }
+
   // Message adapté à l'erreur faite avec あまり.
   function retourAmari(q, donne) {
     if (!donne.includes("あまり")) return `✗ Il manque あまり : sans lui, la phrase veut dire « ${pasDuTout(q)} »`;
@@ -234,7 +263,7 @@
 
     if (juste) {
       bonnes += 1; serie += 1;
-      $("retour").textContent = q.mode === "famille" ? `✓ Oui, c'est un ${FAMILLE_NOM[a.type]}.` : "✓ Bravo !";
+      $("retour").textContent = q.mode === "famille" || q.mode === "nom" ? `✓ Oui, c'est un ${FAMILLE_NOM[a.type]}.` : "✓ Bravo !";
       $("retour").className = "retour bon";
     } else {
       serie = 0;
@@ -242,13 +271,15 @@
       $("retour").textContent = q.mode === "famille"
         ? `✗ Non, c'est un ${FAMILLE_NOM[a.type]}.`
         : q.mode === "construire" ? `✗ Il fallait : ${Logique.negatifAdjectif(a, "kana")}`
-        : q.mode === "amari" ? retourAmari(q, donne) : "✗ Pas tout à fait…";
+        : q.mode === "amari" ? retourAmari(q, donne)
+        : q.mode === "nom" ? (Logique.besoinDeNa(a) ? `✗ ${a.jp} est un adjectif en な : il faut な devant le nom.` : `✗ ${a.jp} est un adjectif en い : rien à ajouter.`)
+        : "✗ Pas tout à fait…";
       $("retour").className = "retour mauvais";
     }
     $("txt-serie").textContent = serie >= 3 ? `🔥 ${serie}` : "";
     if (q.mode === "construire") dessinerConstruction();
 
-    const ex = q.mode === "amari" ? explicationAmari(q) : explication(a);
+    const ex = q.mode === "amari" ? explicationAmari(q) : q.mode === "nom" ? explicationNom(q) : explication(a);
     $("info").innerHTML = ex.html;
     $("info").classList.remove("cache");
     $("btn-audio").classList.toggle("cache", !Commun.audioDisponible());
@@ -283,7 +314,8 @@
       vus.add(q.adj.jp);
       const li = document.createElement("li");
       li.innerHTML = "<span></span><span></span>";
-      li.children[0].textContent = q.mode === "amari" ? Logique.phraseAmari(q.sujet, q.adj) : `${q.adj.jp} → ${Logique.negatifAdjectif(q.adj)}`;
+      li.children[0].textContent = q.mode === "amari" ? Logique.phraseAmari(q.sujet, q.adj)
+        : q.mode === "nom" ? Logique.adjectifDevantNom(q.adj, q.nom) : `${q.adj.jp} → ${Logique.negatifAdjectif(q.adj)}`;
       li.children[1].textContent = `${FAMILLE_NOM[q.adj.type]} · ${q.adj.fr}`;
       liste.appendChild(li);
     });

@@ -527,3 +527,35 @@ test.describe("étiquettes : cas du double い", () => {
     assert.ok(constructible(reponse, tuiles));
   });
 });
+
+test.describe("adjectif devant un nom", () => {
+  const { ADJECTIFS } = chargerDonnees("data/adjectifs.js");
+  const tous = ADJECTIFS.flatMap(l => l.adjectifs);
+  const adj = jp => tous.find(a => a.jp === jp);
+  const machi = { jp: "町", kana: "まち", fr: "quartier" };
+  const kuni = { jp: "国", kana: "くに", fr: "pays" };
+  const hito = { jp: "人", kana: "ひと", fr: "quelqu'un" };
+
+  test.it("reproduit les exemples du cours 9", () => {
+    assert.equal(L.adjectifDevantNom(adj("大きい"), machi), "大きい町");
+    assert.equal(L.adjectifDevantNom(adj("小さい"), kuni), "小さい国");
+    assert.equal(L.adjectifDevantNom(adj("にぎやか"), machi), "にぎやかな町");
+    assert.equal(L.adjectifDevantNom(adj("静か"), machi, "kana"), "しずかなまち");
+    assert.equal(L.adjectifDevantNom(adj("安全"), kuni), "安全な国");
+  });
+
+  test.it("な seulement pour les adjectifs en な, y compris les pièges きれい et 有名", () => {
+    for (const a of tous) assert.equal(L.besoinDeNa(a), a.type === "na", a.jp);
+    assert.equal(L.adjectifDevantNom(adj("きれい"), machi), "きれいな町");
+    assert.equal(L.adjectifDevantNom(adj("有名"), machi), "有名な町");
+    assert.equal(L.adjectifDevantNom(adj("いい"), machi), "いい町");
+  });
+
+  test.it("traduit avec l'adjectif à la bonne place et l'élision", () => {
+    assert.equal(L.francaisDevantNom(adj("大きい"), machi), "C'est un grand quartier.");
+    assert.equal(L.francaisDevantNom(adj("静か"), machi), "C'est un quartier calme.");
+    assert.equal(L.francaisDevantNom(adj("いい"), machi), "C'est un bon quartier.");
+    assert.equal(L.francaisDevantNom(adj("親切"), hito), "C'est quelqu'un de gentil.");
+    assert.equal(L.francaisDevantNom(adj("元気"), hito), "C'est quelqu'un d'énergique.");
+  });
+});

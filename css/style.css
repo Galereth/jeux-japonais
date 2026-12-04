@@ -504,4 +504,4 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   .phrase-finale { font-size: 1.15rem; }
 }
 @media (max-width: 520px) { .kana-question.petit { font-size: 1.5rem; } }
-.regles .regle:nth-child(3) { grid-column: 1 / -1; }
+.trou { color: var(--rouge); margin: 0 4px; }

@@ -161,6 +161,28 @@
     }));
   }
 
+  // Adjectif devant un nom (cours 9) : な ou pas ?
+  function elementsNom() {
+    return window.ADJECTIFS.flatMap(l => l.adjectifs.filter(a => !a.sansNom).map(a => ({
+      sujet: "adjectifs", cle: `nom:${a.jp}`,
+      fabriquer: () => {
+        const nom = l.noms[Math.floor(Math.random() * l.noms.length)];
+        const groupe = Logique.adjectifDevantNom(a, nom);
+        const famille = a.type === "i" ? "adjectif en い : rien à ajouter" : "adjectif en な : + な devant le nom";
+        return {
+          consigne: `Devant un nom, faut-il ajouter な ? (${Logique.francaisDevantNom(a, nom)})`,
+          texte: `${a.jp}？${nom.jp}`, jp: true,
+          choix: [
+            { texte: "Ajouter な", juste: Logique.besoinDeNa(a) },
+            { texte: "Rien à ajouter", juste: !Logique.besoinDeNa(a) }
+          ],
+          info: `<div class="jp">${groupe}です。</div><div class="jp lect">${Logique.adjectifDevantNom(a, nom, "kana")}です。</div><div>${famille}${a.piege ? " ⚠ (finit par い, mais c'est un adjectif en な)" : ""}</div>`,
+          son: Logique.adjectifDevantNom(a, nom, "kana") + "です", resume: [groupe, famille]
+        };
+      }
+    })));
+  }
+
   // あまり + négatif (cours 10) : même sujet « Adjectifs » et mêmes statistiques que le jeu.
   function elementsAmari() {
     const sens = a => a.fr.split(",")[0].trim();
@@ -218,7 +240,7 @@
     })));
   }
 
-  const FABRIQUES = { vocab: elementsVocab, kana: elementsKana, kanji: elementsKanji, compteurs: elementsCompteurs, famille: elementsFamille, adjectifs: () => [...elementsAdjectifs(), ...elementsAmari()], liaisons: elementsLiaisons };
+  const FABRIQUES = { vocab: elementsVocab, kana: elementsKana, kanji: elementsKanji, compteurs: elementsCompteurs, famille: elementsFamille, adjectifs: () => [...elementsAdjectifs(), ...elementsAmari(), ...elementsNom()], liaisons: elementsLiaisons };
   const elements = Object.fromEntries(SUJETS.map(s => [s.id, FABRIQUES[s.id]()]));
 
   // --- Bilan ---
