@@ -194,7 +194,7 @@ test("révision du jour : une erreur au quiz de kana remonte dans la révision, 
   await expect(page.locator("#choix-sujets")).toContainText("1 à revoir");
 
   // Révision express : uniquement les kana, le kana raté doit être posé.
-  for (const sujet of ["Vocabulaire", "Kanji", "Compteurs", "Famille", "Adjectifs"]) await page.locator("#choix-sujets label", { hasText: sujet }).click();
+  for (const sujet of ["Vocabulaire", "Kanji", "Compteurs", "Famille", "Adjectifs", "Relier deux adjectifs"]) await page.locator("#choix-sujets label", { hasText: new RegExp(sujet) }).click();
   await page.getByText("Express").click();
   await page.getByRole("button", { name: "Commencer la révision" }).click();
 
@@ -354,4 +354,21 @@ test("relier deux adjectifs : construire la phrase avec les étiquettes", async 
     await expect(page.locator("#retour")).toContainText("✓");
     await page.getByRole("button", { name: "Suivant" }).click();
   }
+});
+
+test("révision du jour : les liaisons d'adjectifs y figurent", async ({ page }) => {
+  await page.goto("/jeux/revision/");
+  for (const label of await page.locator("#choix-sujets label").all()) {
+    if (!(await label.innerText()).includes("Relier deux adjectifs")) await label.click();
+  }
+  await page.getByRole("button", { name: "Commencer la révision" }).click();
+  // 6 éléments : 3 liaisons (くて, で, ですが) × 2 types de question.
+  for (let i = 0; i < 6; i++) {
+    await expect(page.locator("#sujet")).toHaveText("Relier deux adjectifs");
+    await page.locator(".reponse").first().click();
+    await expect(page.locator(".reponse.bon")).toHaveCount(1);
+    await expect(page.locator("#info")).toContainText("connotation");
+    await page.getByRole("button", { name: "Suivant" }).click();
+  }
+  await expect(page.locator("#ecran-resultat")).toBeVisible();
 });

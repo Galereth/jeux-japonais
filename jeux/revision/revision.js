@@ -9,7 +9,8 @@
     kanji: "kanji-stats",
     compteurs: "compteurs-stats",
     famille: "famille-stats",
-    adjectifs: "adjectifs-stats"
+    adjectifs: "adjectifs-stats",
+    liaisons: "liaisons-stats"
   };
   const stats = Object.fromEntries(Object.entries(STOCKS).map(([s, cle]) => [s, Commun.lire(cle, {})]));
 
@@ -19,7 +20,8 @@
     { id: "kanji", nom: "Kanji", emoji: "漢字" },
     { id: "compteurs", nom: "Compteurs", emoji: "何匹" },
     { id: "famille", nom: "Famille", emoji: "家族" },
-    { id: "adjectifs", nom: "Adjectifs", emoji: "形容詞" }
+    { id: "adjectifs", nom: "Adjectifs", emoji: "形容詞" },
+    { id: "liaisons", nom: "Relier deux adjectifs", emoji: "くて・で" }
   ];
 
   const reglages = Commun.lire("revision-reglages", { sujets: SUJETS.map(s => s.id) });
@@ -159,7 +161,44 @@
     }));
   }
 
-  const FABRIQUES = { vocab: elementsVocab, kana: elementsKana, kanji: elementsKanji, compteurs: elementsCompteurs, famille: elementsFamille, adjectifs: elementsAdjectifs };
+  // Liaisons d'adjectifs (cours 12) : les statistiques sont par catégorie (くて, で, ですが), comme dans le jeu.
+  function elementsLiaisons() {
+    const parCategorie = { "te-i": [], "te-na": [], "ga": [] };
+    for (const l of window.ADJECTIFS) {
+      for (const [a, b] of Logique.pairesAdjectifs(l.adjectifs, window.ADJECTIFS_CONTRAIRES || [])) {
+        const cat = Logique.liaisonAttendue(a, b) === "ga" ? "ga" : "te-" + a.type;
+        parCategorie[cat].push({ a, b, sujets: l.sujets });
+      }
+    }
+    const sens = a => a.fr.split(",")[0].trim();
+    const LIAISONS = [["te-i", "〜くて、"], ["te-na", "〜で、"], ["ga", "〜ですが、"]];
+    return Object.keys(parCategorie).flatMap(cat => ["liaison", "phrase"].map(mode => ({
+      sujet: "liaisons", cle: `${mode}:${cat}`,
+      fabriquer: () => {
+        const p = parCategorie[cat][Math.floor(Math.random() * parCategorie[cat].length)];
+        const sujet = p.sujets[Math.floor(Math.random() * p.sujets.length)];
+        const { a, b } = p;
+        const bonne = Logique.phraseLiee(sujet, a, b);
+        const fr = cat === "ga" ? `${sujet.fr} est ${sens(a)}, mais ${sens(b)}.` : `${sujet.fr} est ${sens(a)} et ${sens(b)}.`;
+        const choix = mode === "liaison"
+          ? LIAISONS.map(([c, t]) => ({ texte: t, juste: c === cat, jp: true }))
+          : melanger([bonne, ...Logique.choisirDistracteurs(bonne, melanger(Logique.piegesPhraseLiee(sujet, a, b)), x => x, 3)])
+              .map(t => ({ texte: t, juste: t === bonne, jp: true }));
+        const raison = cat === "ga" ? "connotations opposées → ですが" : `même connotation → ${a.type === "i" ? "くて" : "で"}`;
+        return {
+          consigne: mode === "liaison"
+            ? `Pour relier ${a.jp}（${sens(a)}）et ${b.jp}（${sens(b)}）en une phrase :`
+            : `Relie ${a.jp}（${sens(a)}）et ${b.jp}（${sens(b)}）:`,
+          texte: `${sujet.jp}は ${a.jp} ＋ ${b.jp}`, jp: true, petit: true,
+          choix,
+          info: `<div class="jp">${bonne}</div><div class="jp lect">${Logique.phraseLiee(sujet, a, b, "kana")}</div><div>${fr}</div><div>${raison}</div>`,
+          son: Logique.phraseLiee(sujet, a, b, "kana"), resume: [bonne, raison]
+        };
+      }
+    })));
+  }
+
+  const FABRIQUES = { vocab: elementsVocab, kana: elementsKana, kanji: elementsKanji, compteurs: elementsCompteurs, famille: elementsFamille, adjectifs: elementsAdjectifs, liaisons: elementsLiaisons };
   const elements = Object.fromEntries(SUJETS.map(s => [s.id, FABRIQUES[s.id]()]));
 
   // --- Bilan ---
@@ -235,13 +274,15 @@
     $("sujet").textContent = sujet.nom;
     $("consigne").textContent = q.consigne;
     $("question").textContent = q.texte;
-    $("question").className = "kana-question" + (q.jp ? " jp" : "") + (q.grand ? "" : " moyen");
+    $("question").className = "kana-question" + (q.jp ? " jp" : "") + (q.grand ? "" : q.petit ? " petit" : " moyen");
 
     const zone = $("reponses");
     zone.innerHTML = "";
+    // Phrases complètes : une seule colonne, pour qu'elles tiennent sur une ligne.
+    zone.classList.toggle("une-colonne", q.choix.some(c => c.texte.length > 12));
     q.choix.forEach((c, i) => {
       const b = document.createElement("button");
-      b.className = "reponse" + (c.jp ? " jp lecture-seule" : " texte") + (c.texte.length > 9 ? " long" : "");
+      b.className = "reponse" + (c.jp ? " jp lecture-seule" : " texte") + (c.texte.length > 9 && c.texte.length <= 12 ? " long" : "") + (c.texte.length > 12 ? " phrase-choix" : "");
       b.innerHTML = `<span class="touche">${i + 1}</span><span></span>`;
       b.lastChild.textContent = c.texte;
       b.addEventListener("click", () => repondre(i));
