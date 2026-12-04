@@ -101,8 +101,14 @@
 
   // --- Dans la page ---
   const CLE = "jeux-japonais:furigana";
-  function actif() {
-    try { return localStorage.getItem(CLE) !== "non"; } catch (e) { return true; }
+  // L'état est gardé en mémoire dans la page : le bouton marche même si le navigateur
+  // refuse d'enregistrer le choix (navigation privée…). L'enregistrement sert seulement à le retrouver.
+  let etatActif = true;
+  try { etatActif = localStorage.getItem(CLE) !== "non"; } catch (e) { /* on garde true */ }
+  function actif() { return etatActif; }
+  function changer() {
+    etatActif = !etatActif;
+    try { localStorage.setItem(CLE, etatActif ? "oui" : "non"); } catch (e) { /* choix non gardé, tant pis */ }
   }
 
   function annoter(racineDom, lexique) {
@@ -145,6 +151,8 @@
     });
     const appliquer = () => {
       enCours = true;
+      // Double sécurité : la classe masque aussi les lectures par le style, si jamais il en restait.
+      document.body.classList.toggle("sans-furigana", !actif());
       if (actif()) annoter(document.body, lexique); else retirer(document.body);
       enCours = false;
     };
@@ -159,7 +167,7 @@
       const maj = () => { b.innerHTML = `<span class="jp">ふりがな</span> ${actif() ? "✓" : "✗"}`; b.setAttribute("aria-pressed", actif()); };
       maj();
       b.addEventListener("click", () => {
-        try { localStorage.setItem(CLE, actif() ? "non" : "oui"); } catch (e) { /* rien */ }
+        changer();
         maj();
         appliquer();
       });

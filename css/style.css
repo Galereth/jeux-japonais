@@ -532,3 +532,4 @@ header.entete a { white-space: nowrap; }
   header.entete { gap: 6px; }
   header.entete a { font-size: .85rem; }
 }
+body.sans-furigana ruby.furi rt { display: none; }

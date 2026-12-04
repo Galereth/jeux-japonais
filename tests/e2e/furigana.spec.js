@@ -47,11 +47,12 @@ for (const jeu of ["flashcards", "quiz-kanji", "compteurs", "famille", "adjectif
   });
 }
 
-test("furigana : affichés sous 公園, absents là où la lecture est la réponse (三匹)", async ({ page }) => {
-  await page.goto("/jeux/liaisons/");
+test("furigana : affichés sous 田中, absents là où la lecture est la réponse (三匹)", async ({ page }) => {
+  await page.goto("/jeux/famille/");
   await page.getByRole("button", { name: "Commencer" }).click();
-  await expect(page.locator("#ecran-jeu ruby.furi").first()).toBeVisible();
-  const position = await page.locator("ruby.furi").first().evaluate(e => getComputedStyle(e).rubyPosition);
+  await expect(page.locator("#consigne ruby.furi")).toBeVisible();
+  await expect(page.locator("#consigne ruby.furi rt")).toHaveText("たなか");
+  const position = await page.locator("#consigne ruby.furi").evaluate(e => getComputedStyle(e).rubyPosition);
   expect(position).toBe("under");
 
   await page.goto("/jeux/compteurs/");
@@ -65,18 +66,50 @@ test("furigana : affichés sous 公園, absents là où la lecture est la répon
 });
 
 test("furigana : le bouton les masque, le choix est gardé, et on peut les remettre", async ({ page }) => {
-  await page.goto("/jeux/liaisons/");
+  // Jeu de la famille : la consigne contient toujours 田中さん, donc toujours un furigana.
+  await page.goto("/jeux/famille/");
   await page.getByRole("button", { name: "Commencer" }).click();
-  await expect(page.locator("#ecran-jeu ruby.furi").first()).toBeVisible();
+  await expect(page.locator("#consigne ruby.furi")).toBeVisible();
 
   await page.locator(".bouton-furigana").click();
   await expect(page.locator("ruby.furi")).toHaveCount(0);
 
-  await page.goto("/jeux/famille/");
+  // Le choix est gardé sur une autre page.
+  await page.goto("/jeux/liaisons/");
   await page.getByRole("button", { name: "Commencer" }).click();
   await expect(page.locator(".bouton-furigana")).toHaveAttribute("aria-pressed", "false");
   await expect(page.locator("ruby.furi")).toHaveCount(0);
 
+  // Et on peut les remettre.
+  await page.goto("/jeux/famille/");
+  await page.getByRole("button", { name: "Commencer" }).click();
+  await expect(page.locator("ruby.furi")).toHaveCount(0);
   await page.locator(".bouton-furigana").click();
-  await expect(page.locator("#ecran-jeu ruby.furi").first()).toBeVisible();
+  await expect(page.locator("#consigne ruby.furi")).toBeVisible();
+});
+
+test("furigana : le bouton marche même si le navigateur refuse d'enregistrer le choix", async ({ page }) => {
+  // Comme Safari en navigation privée : toute écriture dans le stockage échoue.
+  await page.addInitScript(() => {
+    Storage.prototype.setItem = () => { throw new Error("QuotaExceededError"); };
+  });
+  // Jeu de la famille : la consigne contient toujours 田中さん, donc toujours un furigana.
+  await page.goto("/jeux/famille/");
+  await page.getByRole("button", { name: "Commencer" }).click();
+  await expect(page.locator("#consigne ruby.furi")).toBeVisible();
+
+  await page.locator(".bouton-furigana").click();
+  await expect(page.locator("ruby.furi")).toHaveCount(0);
+  await expect(page.locator(".bouton-furigana")).toHaveAttribute("aria-pressed", "false");
+
+  // La question suivante reste sans furigana.
+  await page.locator(".reponse").first().click();
+  await page.getByRole("button", { name: "Suivant" }).click();
+  await expect(page.locator("ruby.furi")).toHaveCount(0);
+
+  // Et on peut les remettre.
+  await page.locator(".bouton-furigana").click();
+  await expect(page.locator(".bouton-furigana")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#consigne ruby.furi")).toBeVisible();
+  expect(await page.evaluate(() => Furigana.kanjiSansFurigana(document.getElementById("ecran-jeu")))).toEqual([]);
 });
