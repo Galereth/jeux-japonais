@@ -14,7 +14,7 @@ const restes = page => page.evaluate(() => Furigana.kanjiSansFurigana(document.g
 
 // Chaque jeu, réglages les plus larges, quelques questions : aucun kanji non étudié sans lecture,
 // ni dans la question, ni dans les choix, ni dans l'explication après la réponse.
-for (const jeu of ["flashcards", "quiz-kanji", "compteurs", "famille", "adjectifs", "liaisons", "interrogatifs", "revision"]) {
+for (const jeu of ["flashcards", "quiz-kanji", "compteurs", "famille", "adjectifs", "liaisons", "interrogatifs", "description", "revision"]) {
   test(`furigana : ${jeu}, aucun kanji non étudié sans lecture`, async ({ page }) => {
     await page.goto(`/jeux/${jeu}/`);
     for (const sel of ["#choix-lecons input", "#choix-fiches input", "#choix-compteurs input", "#choix-sujets input"]) {

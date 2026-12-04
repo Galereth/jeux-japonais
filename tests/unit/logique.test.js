@@ -666,3 +666,67 @@ test.describe("furigana", () => {
     assert.deepEqual(manques.slice(0, 10), []);
   });
 });
+
+test.describe("décrire une ville", () => {
+  const { ADJECTIFS, ADJECTIFS_CONTRAIRES } = chargerDonnees("data/adjectifs.js");
+  const { INTERROGATIFS } = chargerDonnees("data/interrogatifs.js");
+  const adjs = ADJECTIFS.find(l => l.lecon === 2).adjectifs;
+  const adj = jp => adjs.find(a => a.jp === jp);
+  const theme = jp => INTERROGATIFS.themes.find(t => t.jp === jp);
+  const nomDe = t => INTERROGATIFS.noms[t.nom];
+  const STRUCTURES = ["te-nom", "ga-nom", "ga-amari"];
+
+  test.it("reproduit les phrases des cours 9 à 12", () => {
+    const nara = theme("奈良"), paris = theme("パリ");
+    assert.equal(L.descriptionVille(nara, nomDe(nara), adj("静か"), adj("かわいい"), "te-nom"), "奈良は静かで、かわいい町です。");
+    assert.equal(L.descriptionVille(paris, nomDe(paris), adj("有名"), adj("汚い"), "ga-nom"), "パリは有名な町ですが、汚いです。");
+    assert.equal(L.descriptionVille(paris, nomDe(paris), adj("有名"), adj("きれい"), "ga-amari"), "パリは有名な町ですが、あまりきれいじゃありません。");
+    assert.equal(L.descriptionVille(paris, nomDe(paris), adj("煩い"), adj("汚い"), "te-nom"), "パリは煩くて、汚い町です。");
+  });
+
+  test.it("structures valides selon les connotations", () => {
+    assert.ok(L.structureValide("te-nom", adj("静か"), adj("きれい")));
+    assert.ok(!L.structureValide("te-nom", adj("有名"), adj("汚い")));
+    assert.ok(L.structureValide("ga-nom", adj("有名"), adj("汚い")));
+    assert.ok(L.structureValide("ga-amari", adj("有名"), adj("きれい")));
+    assert.ok(!L.structureValide("ga-amari", adj("有名"), adj("汚い")), "あまり + défaut nié n'oppose rien");
+  });
+
+  // Toutes les combinaisons possibles du jeu.
+  const cas = [];
+  for (const t of INTERROGATIFS.themes.filter(x => x.lecon === 2)) {
+    for (const [a, b] of L.pairesAdjectifs(adjs.filter(x => x.conno && !x.sansNom), ADJECTIFS_CONTRAIRES)) {
+      for (const s of STRUCTURES) if (L.structureValide(s, a, b)) cas.push([t, nomDe(t), a, b, s]);
+    }
+  }
+
+  test.it("toutes les structures ont des paires possibles", () => {
+    for (const s of STRUCTURES) assert.ok(cas.some(c => c[4] === s), s);
+  });
+
+  test.it("les étiquettes permettent toujours de construire la bonne phrase", () => {
+    for (const [t, n, a, b, s] of cas) {
+      const { reponse, tuiles } = L.morceauxDescription(t, n, a, b, s);
+      assert.equal(reponse.join(""), L.descriptionVille(t, n, a, b, s));
+      assert.ok(constructible(reponse, tuiles), `${t.jp} ${a.jp}/${b.jp} ${s}`);
+    }
+  });
+
+  test.it("au moins 3 pièges, jamais la bonne phrase", () => {
+    for (const [t, n, a, b, s] of cas) {
+      const pieges = L.piegesDescription(t, n, a, b, s);
+      assert.ok(pieges.length >= 3, `${a.jp}/${b.jp} ${s}`);
+      assert.ok(!pieges.includes(L.descriptionVille(t, n, a, b, s)), `${a.jp}/${b.jp} ${s}`);
+    }
+  });
+
+  test.it("traduit en accordant avec le sujet et le nom", () => {
+    const paris = theme("パリ"), japon = theme("日本");
+    assert.equal(L.francaisDescription(paris, nomDe(paris), adj("有名"), adj("きれい"), "ga-amari"), "Paris est une ville célèbre, mais elle n'est pas très belle.");
+    assert.equal(L.francaisDescription(japon, nomDe(japon), adj("安全"), adj("煩い"), "ga-nom"), "Le Japon est un pays sûr, mais il est bruyant.");
+    assert.equal(L.francaisDescription(paris, nomDe(paris), adj("危険"), adj("汚い"), "te-nom"), "Paris est dangereuse et c'est une ville sale.");
+    assert.equal(L.feminin("ennuyeux"), "ennuyeuse");
+    assert.equal(L.feminin("beau"), "belle");
+    assert.equal(L.feminin("calme"), "calme");
+  });
+});

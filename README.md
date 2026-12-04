@@ -10,7 +10,7 @@ Une fois le dépôt sur GitHub, on peut l'activer avec **GitHub Pages** (Setting
 ## Jeux
 
 - **Révision du jour** (`jeux/revision/`) : 10, 15 ou 25 questions tirées de tous les jeux (vocabulaire, kana, kanji,
-  compteurs, famille, adjectifs, liaisons d'adjectifs, どう / どんな), en commençant par ce qui est « à revoir ». Les résultats comptent aussi pour les jeux, et inversement.
+  compteurs, famille, adjectifs, liaisons d'adjectifs, どう / どんな, décrire une ville), en commençant par ce qui est « à revoir ». Les résultats comptent aussi pour les jeux, et inversement.
   Série de jours d'affilée affichée sur l'accueil.
 
 - **Flashcards** (`jeux/flashcards/`) : vocabulaire des leçons 1 à 3, dans les deux sens, avec prononciation audio.
@@ -39,6 +39,9 @@ Une fois le dépôt sur GitHub, on peut l'activer avec **GitHub Pages** (Setting
 - **どう ou どんな ?** (`jeux/interrogatifs/`) : cours 12. どう pour une opinion (日本はどうですか。), どんな + nom pour
   « quel genre de… » (京都はどんな町ですか。). Choisir la bonne question, puis la bonne réponse
   (deux adjectifs reliés pour どう, adjectif devant le nom pour どんな).
+- **Décrire une ville** (`jeux/description/`) : cours 9 à 12, tout combiné en une phrase. Trois structures :
+  奈良は静かで、小さい町です。 / パリは有名な町ですが、汚いです。 / パリは有名な町ですが、あまりきれいじゃありません。
+  À construire avec des étiquettes ou à choisir parmi 4, avec les étapes du raisonnement après la réponse.
 - **Memory** (`jeux/memory/`) : retrouver les paires — mot japonais ↔ français, mot en kanji ↔ lecture en kana,
   ou kanji ↔ sens. 6, 8 ou 10 paires, avec coups, chrono et record gardé dans le navigateur.
 

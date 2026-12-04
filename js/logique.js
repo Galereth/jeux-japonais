@@ -330,6 +330,108 @@
     return [...new Set(pieges)].filter(p => p !== juste);
   }
 
+  // --- Décrire une ville en une phrase (cours 9 à 12) ---
+  // Trois structures :
+  //   "te-nom"   : même connotation        → 奈良は静かで、小さい町です。
+  //   "ga-nom"   : connotations opposées   → パリは有名な町ですが、汚いです。
+  //   "ga-amari" : deux qualités, la 2e niée avec あまり → パリは有名な町ですが、あまりきれいじゃありません。
+  function structureValide(structure, a, b) {
+    if (structure === "te-nom") return a.conno === b.conno;
+    if (structure === "ga-nom") return a.conno !== b.conno;
+    if (structure === "ga-amari") return a.conno === "+" && b.conno === "+";
+    return false;
+  }
+
+  const sansI = (adj, champ) => adj[champ].slice(0, -1);
+  // Morceaux de chaque partie de la phrase (pour les étiquettes).
+  function morceauxTe(adj, champ) {
+    if (adj.te) return [adj.te[champ].slice(0, -2), "くて、"];
+    return adj.type === "i" ? [sansI(adj, champ), "くて、"] : [adj[champ], "で、"];
+  }
+  function morceauxDevantNom(adj, nom, champ) {
+    return besoinDeNa(adj) ? [adj[champ], "な", nom[champ]] : [adj[champ], nom[champ]];
+  }
+  function morceauxNegatifPhrase(adj, champ) {
+    if (adj.exception) return ["よ", "くないです。"];
+    return adj.type === "i" ? [sansI(adj, champ), "くないです。"] : [adj[champ], "じゃありません。"];
+  }
+
+  function morceauxDescriptionReponse(theme, nom, a, b, structure, champ = "jp") {
+    const debut = [theme[champ] + "は"];
+    if (structure === "te-nom") return [...debut, ...morceauxTe(a, champ), ...morceauxDevantNom(b, nom, champ), "です。"];
+    if (structure === "ga-nom") return [...debut, ...morceauxDevantNom(a, nom, champ), "ですが、", b[champ], "です。"];
+    return [...debut, ...morceauxDevantNom(a, nom, champ), "ですが、", "あまり", ...morceauxNegatifPhrase(b, champ)];
+  }
+
+  function descriptionVille(theme, nom, a, b, structure, champ = "jp") {
+    return morceauxDescriptionReponse(theme, nom, a, b, structure, champ).join("");
+  }
+
+  // Étiquettes : la réponse, plus des leurres (autres liaisons, な, l'adjectif entier ou son radical…).
+  function morceauxDescription(theme, nom, a, b, structure, champ = "jp") {
+    const reponse = morceauxDescriptionReponse(theme, nom, a, b, structure, champ);
+    const formes = adj => adj.type === "i" && !adj.exception ? [adj[champ], sansI(adj, champ)] : [adj[champ]];
+    const leurres = [...new Set([
+      ...formes(a), ...formes(b), "くて、", "で、", "ですが、", "な", "です。",
+      ...(structure === "ga-amari" ? ["くないです。", "じゃありません。"] : ["あまり"])
+    ])].filter(t => !reponse.includes(t));
+    return { reponse, tuiles: [...reponse, ...leurres] };
+  }
+
+  // Phrases fausses typiques pour le QCM.
+  function piegesDescription(theme, nom, a, b, structure, champ = "jp") {
+    const s = theme[champ] + "は";
+    const A = a[champ], B = b[champ], N = nom[champ];
+    const groupe = (adj, faux) => (besoinDeNa(adj) !== !!faux ? adj[champ] + "な" : adj[champ]) + N;  // faux : な inversé
+    const teFaux = a.type === "i" ? A + "で、" : (A.endsWith("い") ? A.slice(0, -1) : A) + "くて、";
+    let pieges;
+    if (structure === "te-nom") {
+      pieges = [
+        `${s}${groupe(a)}ですが、${B}です。`,            // ですが alors que les connotations sont les mêmes
+        `${s}${teFaux}${groupe(b)}です。`,               // くて / で inversés
+        `${s}${morceauxTe(a, champ).join("")}${groupe(b, true)}です。`  // な oublié ou en trop devant le nom
+      ];
+    } else if (structure === "ga-nom") {
+      pieges = [
+        `${s}${morceauxTe(a, champ).join("")}${groupe(b)}です。`.replace(groupe(b), B),  // くて / で alors qu'elles s'opposent
+        `${s}${groupe(a, true)}ですが、${B}です。`,      // な oublié ou en trop
+        `${s}${groupe(a)}です。そして${B}です。`          // そして avec des connotations opposées
+      ];
+    } else {
+      pieges = [
+        `${s}${groupe(a)}ですが、あまり${B}です。`,                       // あまり sans négatif
+        `${s}${groupe(a)}ですが、${morceauxNegatifPhrase(b, champ).join("")}`, // sans あまり : « pas B » au lieu de « pas très B »
+        `${s}${groupe(a)}ですが、あまり${piegesNegatif(b, champ)[0]}。`    // forme négative fausse
+      ];
+    }
+    const juste = descriptionVille(theme, nom, a, b, structure, champ);
+    return [...new Set(pieges)].filter(p => p !== juste);
+  }
+
+  // Accord au féminin des adjectifs français utilisés (« une ville calme et belle »).
+  function feminin(fr) {
+    const speciaux = { beau: "belle", nouveau: "nouvelle", vieux: "vieille", bon: "bonne", gentil: "gentille", mignon: "mignonne", banal: "banale" };
+    if (speciaux[fr]) return speciaux[fr];
+    if (fr.endsWith("e")) return fr;
+    if (fr.endsWith("eux")) return fr.slice(0, -3) + "euse";
+    return fr + "e";
+  }
+
+  function francaisDescription(theme, nom, a, b, structure) {
+    const sens = adj => adj.frNom || adj.fr.split(",")[0].trim();
+    const accord = (adj, genre) => {
+      const s = sens(adj);
+      return genre === "f" ? s.split(" ").map((m, i, t) => i === t.length - 1 ? feminin(m) : m).join(" ") : s;
+    };
+    const sujet = theme.fr.charAt(0).toUpperCase() + theme.fr.slice(1);
+    const un = nom.genre === "f" ? "une" : "un";
+    const pronom = theme.genre === "f" ? "elle" : "il";
+    const groupe = adj => AVANT_LE_NOM.includes(sens(adj)) ? `${un} ${accord(adj, nom.genre)} ${nom.fr}` : `${un} ${nom.fr} ${accord(adj, nom.genre)}`;
+    if (structure === "te-nom") return `${sujet} est ${accord(a, theme.genre)} et c'est ${groupe(b)}.`;
+    if (structure === "ga-nom") return `${sujet} est ${groupe(a)}, mais ${pronom} est ${accord(b, theme.genre)}.`;
+    return `${sujet} est ${groupe(a)}, mais ${pronom} n'est pas très ${accord(b, theme.genre)}.`;
+  }
+
   // --- あまり + négatif (cours 10) ---
   // « Ce n'est pas tellement grand » : この町はあまり大きくないです。 あまり s'emploie toujours avec le négatif.
   function phraseAmari(sujet, adj, champ = "jp") {
@@ -437,7 +539,8 @@
     negatifAdjectif, affirmatifAdjectif, negationsCorrectes, piegesNegatif, morceauxNegatif,
     formeTe, liaisonAttendue, phraseLiee, piegesPhraseLiee, morceauxPhraseLiee, pairesAdjectifs,
     phraseAmari, piegesAmari, besoinDeNa, adjectifDevantNom, francaisDevantNom,
-    questionDou, questionDonna, questionsFausses, reponseDonna, piegesReponseDonna
+    questionDou, questionDonna, questionsFausses, reponseDonna, piegesReponseDonna,
+    structureValide, descriptionVille, morceauxDescription, piegesDescription, feminin, francaisDescription
   };
 
   if (typeof module !== "undefined" && module.exports) module.exports = Logique;

@@ -26,6 +26,7 @@ test("l'accueil mène à tous les jeux et à la révision", async ({ page }) => 
     ["Les adjectifs", "Les adjectifs"],
     ["Relier deux adjectifs", "Relier deux adjectifs"],
     ["どう ou どんな", "どう ou どんな"],
+    ["Décrire une ville", "Décrire une ville"],
     ["Révision du jour", "Révision du jour"]
   ];
   for (const [tuile, titre] of jeux) {
@@ -197,7 +198,7 @@ test("révision du jour : une erreur au quiz de kana remonte dans la révision, 
   await expect(page.locator("#choix-sujets")).toContainText("1 à revoir");
 
   // Révision express : uniquement les kana, le kana raté doit être posé.
-  for (const sujet of ["Vocabulaire", "Kanji", "Compteurs", "Famille", "Adjectifs", "Relier deux adjectifs", "どう ou どんな"]) await page.locator("#choix-sujets label", { hasText: new RegExp(sujet) }).click();
+  for (const sujet of ["Vocabulaire", "Kanji", "Compteurs", "Famille", "Adjectifs", "Relier deux adjectifs", "どう ou どんな", "Décrire une ville"]) await page.locator("#choix-sujets label", { hasText: new RegExp(sujet) }).click();
   await page.getByText("Express").click();
   await page.getByRole("button", { name: "Commencer la révision" }).click();
 
@@ -488,4 +489,49 @@ test("どう ou どんな : どう devant un nom est expliqué", async ({ page }
   // Une forme où どう est devant le nom (どうな町 ou どう町, selon le tirage).
   await page.locator(".reponse").filter({ hasText: "どう" }).filter({ hasNotText: "どうですか" }).first().click();
   await expect(page.locator("#retour")).toContainText("どう ne se place jamais devant un nom");
+});
+
+test("décrire une ville : construire la phrase avec les étiquettes", async ({ page }) => {
+  await page.goto("/jeux/description/");
+  await page.getByText("Revoir les trois structures").click();
+  await expect(page.locator(".regles")).toContainText("奈良は静かで、小さい町です。");
+  await page.getByText("5 phrases").click();
+  await page.getByRole("button", { name: "Commencer" }).click();
+
+  for (let i = 0; i < 5; i++) {
+    // Bonne réponse : on retrouve thème, adjectifs et structure à partir des pastilles et de la phrase cible.
+    const reponse = await page.evaluate(() => {
+      const { themes, noms } = window.INTERROGATIFS;
+      const sujet = document.querySelector("#paire .sujet-adj").textContent.replace(/は$/, "");
+      const t = themes.find(x => x.jp === sujet);
+      const [ja, jb] = [...document.querySelectorAll("#paire .carte-adj:not(.carte-nom) .jp")].map(e => e.textContent);
+      const tous = window.ADJECTIFS.flatMap(l => l.adjectifs);
+      const a = tous.find(x => x.jp === ja), b = tous.find(x => x.jp === jb);
+      const cible = document.getElementById("cible").textContent;
+      const s = cible.includes("pas très") ? "ga-amari" : cible.includes("mais") ? "ga-nom" : "te-nom";
+      return Logique.morceauxDescription(t, noms[t.nom], a, b, s).reponse;
+    });
+    for (const morceau of reponse) {
+      await page.locator(".tuile-mot:not([disabled])").filter({ hasText: new RegExp(`^${morceau}$`) }).first().click();
+    }
+    await page.getByRole("button", { name: "Valider" }).click();
+    await expect(page.locator("#retour")).toContainText("✓");
+    await expect(page.locator("#info .etapes li").first()).toBeVisible();
+    await page.getByRole("button", { name: "Suivant" }).click();
+  }
+  await expect(page.locator("#score")).toHaveText("5 / 5");
+});
+
+test("décrire une ville : la bonne phrase parmi 4", async ({ page }) => {
+  await page.goto("/jeux/description/");
+  await page.getByText("La bonne phrase (4 choix)").click();
+  await page.getByText("5 phrases").click();
+  await page.getByRole("button", { name: "Commencer" }).click();
+  for (let i = 0; i < 5; i++) {
+    await expect(page.locator(".reponse")).toHaveCount(4);
+    await page.locator(".reponse").nth(i % 4).click();
+    await expect(page.locator(".reponse.bon")).toHaveCount(1);
+    await page.getByRole("button", { name: "Suivant" }).click();
+  }
+  await expect(page.locator("#ecran-resultat")).toBeVisible();
 });

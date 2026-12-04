@@ -533,3 +533,12 @@ header.entete a { white-space: nowrap; }
   header.entete a { font-size: .85rem; }
 }
 body.sans-furigana ruby.furi rt { display: none; }
+
+/* --- Décrire une ville --- */
+.carte-adj { position: relative; }
+.carte-adj .conno { position: absolute; top: -8px; right: -8px; }
+.carte-nom { border-style: dashed; }
+.phrase-cible { margin-top: 10px; font-size: 1.15rem; font-weight: 600; }
+.etapes { text-align: left; display: inline-block; margin: 10px 0 0; padding-left: 20px; font-size: .92rem; line-height: 1.6; }
+.etapes .conno { width: 18px; height: 18px; font-size: .75rem; vertical-align: middle; }
+@media (max-width: 520px) { .phrase-cible { font-size: 1rem; } }

@@ -11,7 +11,8 @@
     famille: "famille-stats",
     adjectifs: "adjectifs-stats",
     liaisons: "liaisons-stats",
-    interrogatifs: "interrogatifs-stats"
+    interrogatifs: "interrogatifs-stats",
+    description: "description-stats"
   };
   const stats = Object.fromEntries(Object.entries(STOCKS).map(([s, cle]) => [s, Commun.lire(cle, {})]));
 
@@ -23,7 +24,8 @@
     { id: "famille", nom: "Famille", emoji: "家族" },
     { id: "adjectifs", nom: "Adjectifs", emoji: "形容詞" },
     { id: "liaisons", nom: "Relier deux adjectifs", emoji: "くて・で" },
-    { id: "interrogatifs", nom: "どう ou どんな", emoji: "どう" }
+    { id: "interrogatifs", nom: "どう ou どんな", emoji: "どう" },
+    { id: "description", nom: "Décrire une ville", emoji: "町" }
   ];
 
   const reglages = Commun.lire("revision-reglages", { sujets: SUJETS.map(s => s.id) });
@@ -250,6 +252,32 @@
     })));
   }
 
+  // Décrire une ville (cours 9 à 12) : une question par structure, mêmes statistiques que le jeu (mode « phrase »).
+  function elementsDescription() {
+    const { themes, noms } = window.INTERROGATIFS;
+    const adjs = window.ADJECTIFS.find(l => l.lecon === 2).adjectifs.filter(a => a.conno && !a.sansNom && !["いい", "興味深い"].includes(a.jp));
+    const paires = Logique.pairesAdjectifs(adjs, window.ADJECTIFS_CONTRAIRES || []);
+    const lieux = themes.filter(t => t.lecon === 2);
+    const auHasard = t => t[Math.floor(Math.random() * t.length)];
+    return ["te-nom", "ga-nom", "ga-amari"].map(structure => ({
+      sujet: "description", cle: `phrase:${structure}`,
+      fabriquer: () => {
+        const [a, b] = auHasard(paires.filter(([x, y]) => Logique.structureValide(structure, x, y)));
+        const t = auHasard(lieux), nom = noms[t.nom];
+        const bonne = Logique.descriptionVille(t, nom, a, b, structure);
+        const fr = Logique.francaisDescription(t, nom, a, b, structure);
+        const pieges = Logique.choisirDistracteurs(bonne, melanger(Logique.piegesDescription(t, nom, a, b, structure)), x => x, 3);
+        return {
+          consigne: "Quelle phrase dit cela en japonais ?",
+          texte: `« ${fr} »`, jp: false, petit: true,
+          choix: melanger([bonne, ...pieges]).map(x => ({ texte: x, juste: x === bonne, jp: true })),
+          info: `<div class="jp">${bonne}</div><div class="jp lect">${Logique.descriptionVille(t, nom, a, b, structure, "kana")}</div><div>${fr}</div>`,
+          son: Logique.descriptionVille(t, nom, a, b, structure, "kana"), resume: [bonne, fr]
+        };
+      }
+    }));
+  }
+
   // Liaisons d'adjectifs (cours 12) : les statistiques sont par catégorie (くて, で, ですが), comme dans le jeu.
   function elementsLiaisons() {
     const parCategorie = { "te-i": [], "te-na": [], "ga": [] };
@@ -287,7 +315,7 @@
     })));
   }
 
-  const FABRIQUES = { vocab: elementsVocab, kana: elementsKana, kanji: elementsKanji, compteurs: elementsCompteurs, famille: elementsFamille, adjectifs: () => [...elementsAdjectifs(), ...elementsAmari(), ...elementsNom()], liaisons: elementsLiaisons, interrogatifs: elementsInterrogatifs };
+  const FABRIQUES = { vocab: elementsVocab, kana: elementsKana, kanji: elementsKanji, compteurs: elementsCompteurs, famille: elementsFamille, adjectifs: () => [...elementsAdjectifs(), ...elementsAmari(), ...elementsNom()], liaisons: elementsLiaisons, interrogatifs: elementsInterrogatifs, description: elementsDescription };
   const elements = Object.fromEntries(SUJETS.map(s => [s.id, FABRIQUES[s.id]()]));
 
   // --- Bilan ---
