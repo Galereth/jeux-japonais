@@ -49,6 +49,8 @@
       for (const t of win.INTERROGATIFS.themes) ajouter(t.jp, t.kana);
       for (const n of Object.values(win.INTERROGATIFS.noms)) ajouter(n.jp, n.kana);
     }
+    for (const o of (win.DEMONSTRATIFS && win.DEMONSTRATIFS.objets) || []) ajouter(o.jp, o.kana);
+    for (const p of (win.DEMONSTRATIFS && win.DEMONSTRATIFS.proprietaires) || []) ajouter(p.jp, p.kana);
     for (const f of win.KANJI || []) for (const k of f.kanji) for (const [mot, lecture] of k.ex) ajouter(mot, lecture);
     // Mots qui reviennent dans les consignes et les phrases d'exemple de plusieurs jeux.
     for (const [jp, kana] of COMPLEMENTS) ajouter(jp, kana);
@@ -61,7 +63,7 @@
 
   const COMPLEMENTS = [
     ["田中さん", "たなかさん"], ["田中", "たなか"], ["日本", "にほん"], ["東京", "とうきょう"], ["大阪", "おおさか"],
-    ["京都", "きょうと"], ["奈良", "なら"], ["何", "なに"], ["家族", "かぞく"], ["中国", "ちゅうごく"],
+    ["京都", "きょうと"], ["奈良", "なら"], ["何", "なに"], ["何です", "なんです"], ["何の", "なんの"], ["家族", "かぞく"], ["中国", "ちゅうごく"],
     // Titres des jeux
     ["単語", "たんご"], ["文字", "もじ"], ["文法", "ぶんぽう"], ["漢字", "かんじ"], ["記憶", "きおく"], ["形容詞", "けいようし"], ["復習", "ふくしゅう"], ["遊", "ゆう"]
   ];

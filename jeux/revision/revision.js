@@ -13,7 +13,8 @@
     liaisons: "liaisons-stats",
     interrogatifs: "interrogatifs-stats",
     description: "description-stats",
-    personne: "personne-stats"
+    personne: "personne-stats",
+    demonstratifs: "demonstratifs-stats"
   };
   const stats = Object.fromEntries(Object.entries(STOCKS).map(([s, cle]) => [s, Commun.lire(cle, {})]));
 
@@ -25,6 +26,7 @@
     { id: "famille", nom: "Famille", emoji: "家族" },
     { id: "adjectifs", nom: "Adjectifs", emoji: "形容詞" },
     { id: "liaisons", nom: "Relier deux adjectifs", emoji: "くて・で" },
+    { id: "demonstratifs", nom: "これ・それ・あれ", emoji: "これ" },
     { id: "interrogatifs", nom: "どう ou どんな", emoji: "どう" },
     { id: "description", nom: "Décrire une ville", emoji: "町" },
     { id: "personne", nom: "Décrire une personne", emoji: "人" }
@@ -209,6 +211,51 @@
     })));
   }
 
+  // これ / それ / あれ (cours 6) : la scène est décrite en mots. Mêmes catégories et statistiques que le jeu.
+  function elementsDemonstratifs() {
+    const { objets, personnages, proprietaires, series } = window.DEMONSTRATIFS;
+    const auHasard = t => t[Math.floor(Math.random() * t.length)];
+    const le = o => o.genre === "f" ? "la" : "le";
+    return ["pronom", "adjectif", "reponse"].flatMap(mode => ["ko", "so", "a"].map(attendue => ({
+      sujet: "demonstratifs", cle: `${mode}:${attendue}`,
+      fabriquer: () => {
+        const [p, autre] = melanger(personnages);
+        const o = auHasard(objets), prop = auHasard(proprietaires);
+        const ou = attendue === "ko" ? `près de ${p.fr}` : attendue === "so" ? `près de ${autre.fr}` : "loin des deux";
+        const scene = `${le(o).charAt(0).toUpperCase() + le(o).slice(1)} ${o.fr} ${o.emoji} est ${ou}.`;
+        let consigne, texte, bonne, pieges, phrase, kana;
+        if (mode === "reponse") {
+          const question = Logique.questionDemonstrative(Logique.serieReponse(attendue));
+          consigne = `${scene} ${autre.fr} pose cette question. Que répond ${p.fr} ?`;
+          texte = question;
+          bonne = phrase = Logique.phraseDemonstrative(attendue, o);
+          kana = Logique.phraseDemonstrative(attendue, o, "kana");
+          pieges = ["ko", "so", "a"].filter(s => s !== attendue).map(s => Logique.phraseDemonstrative(s, o));
+        } else if (mode === "adjectif") {
+          consigne = `${p.fr} parle à ${autre.fr}. ${scene}`;
+          texte = `＿＿は${prop.jp}の${o.jp}です。`;
+          bonne = Logique.groupeDemonstratif(attendue, o);
+          pieges = Logique.piegesGroupeDemonstratif(attendue, o);
+          phrase = Logique.phraseGroupeDemonstratif(attendue, o, prop);
+          kana = Logique.phraseGroupeDemonstratif(attendue, o, prop, "kana");
+        } else {
+          consigne = `${p.fr} parle à ${autre.fr}. ${scene}`;
+          texte = `＿＿は${o.jp}です。`;
+          bonne = Logique.pronomDemonstratif(attendue);
+          pieges = ["ko", "so", "a"].filter(s => s !== attendue).map(Logique.pronomDemonstratif);
+          phrase = Logique.phraseDemonstrative(attendue, o);
+          kana = Logique.phraseDemonstrative(attendue, o, "kana");
+        }
+        return {
+          consigne, texte, jp: true, petit: true,
+          choix: melanger([bonne, ...pieges]).map(x => ({ texte: x, juste: x === bonne, jp: true })),
+          info: `<div class="jp">${phrase}</div><div class="jp lect">${kana}</div><div>${series[attendue].pronom} / ${series[attendue].adjectif} : ${series[attendue].lieu}${mode === "reponse" && attendue !== "a" ? " (le point de vue change entre les deux)" : ""}.</div>`,
+          son: kana, resume: [phrase, series[attendue].lieu]
+        };
+      }
+    })));
+  }
+
   // どう / どんな (cours 12) : mêmes catégories et mêmes statistiques que le jeu.
   function elementsInterrogatifs() {
     const { themes, noms } = window.INTERROGATIFS;
@@ -324,7 +371,7 @@
     })));
   }
 
-  const FABRIQUES = { vocab: elementsVocab, kana: elementsKana, kanji: elementsKanji, compteurs: elementsCompteurs, famille: elementsFamille, adjectifs: () => [...elementsAdjectifs(), ...elementsAmari(), ...elementsNom()], liaisons: elementsLiaisons, interrogatifs: elementsInterrogatifs, description: () => elementsDescription("description"), personne: () => elementsDescription("personne") };
+  const FABRIQUES = { vocab: elementsVocab, kana: elementsKana, kanji: elementsKanji, compteurs: elementsCompteurs, famille: elementsFamille, adjectifs: () => [...elementsAdjectifs(), ...elementsAmari(), ...elementsNom()], liaisons: elementsLiaisons, interrogatifs: elementsInterrogatifs, demonstratifs: elementsDemonstratifs, description: () => elementsDescription("description"), personne: () => elementsDescription("personne") };
   const elements = Object.fromEntries(SUJETS.map(s => [s.id, FABRIQUES[s.id]()]));
 
   // --- Bilan ---

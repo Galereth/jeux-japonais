@@ -555,3 +555,40 @@ body.sans-furigana ruby.furi rt { display: none; }
 /* Furigana lisibles sur les pastilles rouges */
 .hanko ruby.furi rt, .bandeau-revision ruby.furi rt { color: rgba(255,255,255,.9); }
 .hanko { line-height: 1.15; padding-bottom: 2px; }
+
+/* --- これ・それ・あれ : la scène --- */
+.phrase-trou { color: var(--encre); font-size: 1.5rem; margin-top: 6px; letter-spacing: .02em; }
+.scene {
+  margin: 14px auto 6px; max-width: 460px;
+  background: linear-gradient(#efe9dc 0 34%, var(--carte) 34%);
+  border: 1px solid var(--trait); border-radius: var(--rayon);
+  padding: 8px 10px 10px;
+}
+.scene .fond {
+  min-height: 70px; display: flex; justify-content: center; align-items: center;
+  border-bottom: 2px dashed var(--trait); margin-bottom: 10px;
+}
+.scene .fond .objet-scene .emoji { font-size: 1.7rem; opacity: .85; }
+.scene .rangee { display: grid; grid-template-columns: 1fr .9fr .9fr 1fr; align-items: end; gap: 4px; }
+.scene .place { display: flex; justify-content: center; min-height: 60px; align-items: end; }
+.objet-scene { display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
+.objet-scene .emoji { font-size: 2.4rem; }
+.objet-scene .nom-objet { font-size: .9rem; color: var(--gris); }
+.perso {
+  display: flex; flex-direction: column; align-items: center; position: relative;
+  border: 2px solid transparent; border-radius: 12px; padding: 4px 2px;
+}
+.perso .emoji { font-size: 2.8rem; line-height: 1.1; }
+.perso .nom-perso { font-size: .85rem; color: var(--gris); }
+.perso.parle { border-color: var(--rouge); background: var(--rouge-clair); }
+.perso.parle .nom-perso { color: var(--rouge); font-weight: 700; }
+.bulle {
+  background: #fff; border: 1px solid var(--trait); border-radius: 10px;
+  padding: 2px 8px; font-size: .95rem; margin-bottom: 4px; text-align: center;
+}
+@media (max-width: 480px) {
+  .perso .emoji { font-size: 2.3rem; }
+  .objet-scene .emoji { font-size: 2rem; }
+  .bulle { font-size: .8rem; padding: 2px 5px; }
+}
+.dialogue .qui.nom { width: auto; border-radius: 99px; padding: 0 8px; font-family: var(--jp); }

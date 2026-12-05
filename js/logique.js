@@ -529,6 +529,54 @@
     return paires;
   }
 
+
+  // --- これ / それ / あれ (leçon 2, cours 6) ---
+  const SERIES_DEMONSTRATIVES = {
+    ko: { pronom: "これ", adjectif: "この" },
+    so: { pronom: "それ", adjectif: "その" },
+    a: { pronom: "あれ", adjectif: "あの" }
+  };
+
+  // Série à employer selon la place de l'objet ("gauche", "droite" ou "loin") et le côté de celui qui parle.
+  function serieDemonstrative(position, locuteur) {
+    if (position === "loin") return "a";
+    return position === locuteur ? "ko" : "so";
+  }
+
+  // Dans un dialogue, celui qui répond voit l'objet de l'autre côté : これ ↔ それ, あれ reste あれ.
+  function serieReponse(serie) {
+    return serie === "ko" ? "so" : serie === "so" ? "ko" : "a";
+  }
+
+  const pronomDemonstratif = serie => SERIES_DEMONSTRATIVES[serie].pronom;
+  const adjectifDemonstratif = serie => SERIES_DEMONSTRATIVES[serie].adjectif;
+
+  // これは本です。
+  function phraseDemonstrative(serie, objet, champ = "jp") {
+    return `${pronomDemonstratif(serie)}は${objet[champ]}です。`;
+  }
+
+  // それは何ですか。 (何 se lit なん devant です)
+  function questionDemonstrative(serie, champ = "jp") {
+    return `${pronomDemonstratif(serie)}は${champ === "kana" ? "なん" : "何"}ですか。`;
+  }
+
+  // この本
+  function groupeDemonstratif(serie, objet, champ = "jp") {
+    return adjectifDemonstratif(serie) + objet[champ];
+  }
+
+  // この本は先生の本です。
+  function phraseGroupeDemonstratif(serie, objet, proprietaire, champ = "jp") {
+    return `${groupeDemonstratif(serie, objet, champ)}は${proprietaire[champ]}の${objet[champ]}です。`;
+  }
+
+  // Les deux autres séries, et l'erreur classique : le pronom directement devant le nom (これ本).
+  function piegesGroupeDemonstratif(serie, objet, champ = "jp") {
+    const autres = Object.keys(SERIES_DEMONSTRATIVES).filter(s => s !== serie).map(s => groupeDemonstratif(s, objet, champ));
+    return [...autres, pronomDemonstratif(serie) + objet[champ]];
+  }
+
   const Logique = {
     melanger, difficulte, enregistrer, trierParDifficulte, completer, choisirDistracteurs,
     normaliserRomaji, romajiAccepte, lecturesKanji, lectureAPrononcer, premiereLecture,
@@ -540,7 +588,9 @@
     formeTe, liaisonAttendue, phraseLiee, piegesPhraseLiee, morceauxPhraseLiee, pairesAdjectifs,
     phraseAmari, piegesAmari, besoinDeNa, adjectifDevantNom, francaisDevantNom,
     questionDou, questionDonna, questionsFausses, reponseDonna, piegesReponseDonna,
-    structureValide, descriptionVille, morceauxDescription, piegesDescription, feminin, francaisDescription
+    structureValide, descriptionVille, morceauxDescription, piegesDescription, feminin, francaisDescription,
+    serieDemonstrative, serieReponse, pronomDemonstratif, adjectifDemonstratif, phraseDemonstrative,
+    questionDemonstrative, groupeDemonstratif, phraseGroupeDemonstratif, piegesGroupeDemonstratif
   };
 
   if (typeof module !== "undefined" && module.exports) module.exports = Logique;

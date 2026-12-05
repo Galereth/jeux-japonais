@@ -18,7 +18,7 @@ test("l'accueil mène à tous les jeux, rangés par dossier, et à la révision"
   const jeux = [
     ["Écriture", "Quiz de kana"], ["Écriture", "Quiz de kanji"],
     ["Vocabulaire", "Flashcards"], ["Vocabulaire", "Memory"], ["Vocabulaire", "Compteurs"], ["Vocabulaire", "La famille"],
-    ["Grammaire", "Les adjectifs"], ["Grammaire", "Relier deux adjectifs"], ["Grammaire", "どう ou どんな"], ["Grammaire", "Décrire une ville"],
+    ["Grammaire", "これ・それ・あれ"], ["Grammaire", "Les adjectifs"], ["Grammaire", "Relier deux adjectifs"], ["Grammaire", "どう ou どんな"], ["Grammaire", "Décrire une ville"],
     ["Grammaire", "Décrire une personne"]
   ];
   for (const [dossier, jeu] of jeux) {
@@ -44,7 +44,7 @@ test("dossiers : ouvrir, revenir, et chaque jeu est dans un seul dossier", async
 
   await page.locator("#dossiers .tuile", { hasText: "Grammaire" }).click();
   await expect(page).toHaveURL(/#grammaire$/);
-  await expect(page.locator("#jeux .tuile:visible")).toHaveCount(5);
+  await expect(page.locator("#jeux .tuile:visible")).toHaveCount(6);
   await expect(page.locator("#dossiers")).toBeHidden();
 
   // Depuis un jeu, « ← Grammaire » ramène dans le dossier.
@@ -220,7 +220,7 @@ test("révision du jour : une erreur au quiz de kana remonte dans la révision, 
   await expect(page.locator("#choix-sujets")).toContainText("1 à revoir");
 
   // Révision express : uniquement les kana, le kana raté doit être posé.
-  for (const sujet of ["Vocabulaire", "Kanji", "Compteurs", "Famille", "Adjectifs", "Relier deux adjectifs", "どう ou どんな", "Décrire une ville", "Décrire une personne"]) await page.locator("#choix-sujets label", { hasText: new RegExp(sujet) }).click();
+  for (const sujet of ["Vocabulaire", "Kanji", "Compteurs", "Famille", "Adjectifs", "Relier deux adjectifs", "どう ou どんな", "Décrire une ville", "Décrire une personne", "これ・それ・あれ"]) await page.locator("#choix-sujets label", { hasText: new RegExp(sujet) }).click();
   await page.getByText("Express").click();
   await page.getByRole("button", { name: "Commencer la révision" }).click();
 
@@ -589,4 +589,86 @@ test("décrire une personne : construire la phrase", async ({ page }) => {
     await page.getByRole("button", { name: "Suivant" }).click();
   }
   await expect(page.locator("#score")).toHaveText("5 / 5");
+});
+
+// これ・それ・あれ : la bonne réponse se lit dans la scène (qui parle, où est l'objet).
+async function reponseDemonstratif(page) {
+  return page.evaluate(() => {
+    const objet = document.querySelector("#scene .objet-scene");
+    const position = objet.closest(".fond") ? "loin" : [...document.querySelectorAll("#scene .place")].indexOf(objet.closest(".place")) === 0 ? "gauche" : "droite";
+    const locuteur = document.querySelector("#scene .perso.parle").dataset.cote;
+    const o = window.DEMONSTRATIFS.objets.find(x => x.jp === objet.querySelector(".nom-objet").textContent);
+    const serie = Logique.serieDemonstrative(position, locuteur);
+    const consigne = document.getElementById("consigne").textContent;
+    const choix = [...document.querySelectorAll(".reponse span:last-child")].map(e => e.textContent);
+    if (choix.length === 3 && choix.every(c => c.endsWith("です。"))) {
+      const question = Logique.questionDemonstrative(Logique.serieDemonstrative(position, locuteur === "gauche" ? "droite" : "gauche"));
+      return { texte: Logique.phraseDemonstrative(serie, o), serie, question, o };
+    }
+    if (consigne.includes("＿＿は") && choix.some(c => c.length > 2)) return { texte: Logique.groupeDemonstratif(serie, o), serie, o };
+    return { texte: Logique.pronomDemonstratif(serie), serie, o };
+  });
+}
+
+test("これ・それ・あれ : un peu de tout, la scène donne la réponse", async ({ page }) => {
+  await page.goto("/jeux/demonstratifs/");
+  await page.getByText("Revoir la règle").click();
+  await expect(page.locator(".regles")).toContainText("この本は先生の本です。");
+  await page.getByText("Un peu de tout").click();
+  await page.getByText("10 questions").click();
+  await page.getByRole("button", { name: "Commencer" }).click();
+  for (let i = 0; i < 10; i++) {
+    await expect(page.locator("#scene .perso")).toHaveCount(2);
+    await expect(page.locator("#scene .objet-scene")).toHaveCount(1);
+    const { texte } = await reponseDemonstratif(page);
+    await page.locator(".reponse").filter({ hasText: new RegExp(`^\\d?${texte}$`) }).click();
+    await expect(page.locator("#retour")).toContainText("✓");
+    await expect(page.locator("#info .regle-appliquee")).toBeVisible();
+    await page.getByRole("button", { name: "Suivant" }).click();
+  }
+  await expect(page.locator("#score")).toHaveText("10 / 10");
+});
+
+test("これ・それ・あれ : これ本 et le changement de point de vue sont expliqués", async ({ page }) => {
+  await page.goto("/jeux/demonstratifs/");
+  await page.locator("input[name=mode][value=adjectif]").check();
+  await page.getByText("10 questions").click();
+  await page.getByRole("button", { name: "Commencer" }).click();
+  await expect(page.locator(".reponse")).toHaveCount(4);
+  await page.locator(".reponse").filter({ hasText: /^\d?(これ|それ|あれ)/ }).click();
+  await expect(page.locator("#retour")).toContainText("s'emploient seuls");
+
+  await page.getByRole("link", { name: "Changer les réglages" }).click();
+  await page.locator("input[name=mode][value=reponse]").check();
+  await page.getByRole("button", { name: "Commencer" }).click();
+  for (let i = 0; i < 10; i++) {
+    const { serie, question } = await reponseDemonstratif(page);
+    await expect(page.locator("#scene .bulle.jp")).toHaveText(question);
+    if (serie === "a") {
+      await page.locator(".reponse").filter({ hasText: /あれは/ }).click();
+      await page.getByRole("button", { name: "Suivant" }).click();
+      continue;
+    }
+    // Répéter le mot de celui qui demande : faux, le point de vue change.
+    await page.locator(".reponse").filter({ hasText: new RegExp(question.slice(0, 2) + "は") }).click();
+    await expect(page.locator("#retour")).toContainText("Le point de vue change");
+    await expect(page.locator("#info .dialogue")).toBeVisible();
+    break;
+  }
+});
+
+test("révision du jour : これ・それ・あれ y figure", async ({ page }) => {
+  await page.goto("/jeux/revision/");
+  for (const label of await page.locator("#choix-sujets label").all()) {
+    if (!(await label.innerText()).includes("これ・それ・あれ")) await label.click();
+  }
+  await page.getByRole("button", { name: "Commencer la révision" }).click();
+  // 9 éléments : 3 types de question × これ / それ / あれ.
+  for (let i = 0; i < 9; i++) {
+    await expect(page.locator("#sujet")).toHaveText("これ・それ・あれ");
+    await page.locator(".reponse").first().click();
+    await expect(page.locator(".reponse.bon")).toHaveCount(1);
+    await page.getByRole("button", { name: "Suivant" }).click();
+  }
+  await expect(page.locator("#ecran-resultat")).toBeVisible();
 });

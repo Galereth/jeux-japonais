@@ -604,7 +604,7 @@ test.describe("どう / どんな", () => {
 
 test.describe("furigana", () => {
   const F = require("../../js/furigana.js");
-  const fichiers = ["data/vocabulaire.js", "data/adjectifs.js", "data/famille.js", "data/compteurs.js", "data/interrogatifs.js", "data/kanji.js"];
+  const fichiers = ["data/vocabulaire.js", "data/adjectifs.js", "data/famille.js", "data/compteurs.js", "data/interrogatifs.js", "data/demonstratifs.js", "data/kanji.js"];
   const win = Object.assign({}, ...fichiers.map(f => chargerDonnees(f)));
   const lexique = F.construireLexique(win);
   const connus = F.kanjiConnus(win);
@@ -625,6 +625,11 @@ test.describe("furigana", () => {
     assert.deepEqual({ ...F.decouper("珍しい", "めずらしい") }, { avant: "", kanji: "珍", lecture: "めずら", apres: "しい" });
     assert.deepEqual({ ...F.decouper("お寺", "おてら") }, { avant: "お", kanji: "寺", lecture: "てら", apres: "" });
     assert.equal(F.enHtml("東京", lexique), '<ruby class="furi">東京<rt>とうきょう</rt></ruby>');
+  });
+
+  test.it("何 se lit なん devant です (それは何ですか。)", () => {
+    const html = F.enHtml("それは何ですか。", lexique);
+    assert.ok(html === null || html.includes("<rt>なん</rt>"), html);
   });
 
   test.it("le mot le plus long l'emporte (三匹 → さんびき, pas 匹 seul)", () => {
@@ -669,6 +674,14 @@ test.describe("furigana", () => {
       for (const st of ["te-nom", "ga-nom", "ga-amari"]) if (L.structureValide(st, a, b)) phrases.push(L.descriptionVille(p, hito, a, b, st), ...L.piegesDescription(p, hito, a, b, st));
     }
     for (const c of win.COMPTEURS) for (const x of c.choses) for (let n = 1; n <= 10; n++) phrases.push(`${x.jp}が${win.CHIFFRES[n - 1][0]}${c.k}います。`);
+    // これ / それ / あれ
+    for (const s of ["ko", "so", "a"]) {
+      phrases.push(L.questionDemonstrative(s));
+      for (const o of win.DEMONSTRATIFS.objets) {
+        phrases.push(L.phraseDemonstrative(s, o), ...L.piegesGroupeDemonstratif(s, o));
+        for (const p of win.DEMONSTRATIFS.proprietaires) phrases.push(L.phraseGroupeDemonstratif(s, o, p));
+      }
+    }
     const manques = [...new Set(phrases.filter(p => oublis(p).length))];
     assert.deepEqual(manques.slice(0, 10), []);
   });
@@ -772,5 +785,64 @@ test.describe("décrire une personne", () => {
     assert.equal(L.francaisDescription(personne("私の母"), hito, adj("真面目"), adj("煩い"), "ga-nom"), "Ma mère est une personne sérieuse, mais elle est bruyante.");
     assert.equal(L.francaisDescription(personne("田中さん"), hito, adj("親切"), adj("面白い"), "ga-amari"), "M. Tanaka est une personne gentille, mais il n'est pas très intéressant.");
     assert.equal(L.francaisDescription(personne("私の姉"), hito, adj("優しい"), adj("明るい"), "te-nom"), "Ma grande sœur est gentille et c'est une personne gaie.");
+  });
+});
+
+test.describe("これ / それ / あれ", () => {
+  const { DEMONSTRATIFS } = chargerDonnees("data/demonstratifs.js");
+  const hon = { jp: "本", kana: "ほん" }, kasa = { jp: "傘", kana: "かさ" };
+  const sensei = { jp: "先生", kana: "せんせい" };
+
+  test.it("près de celui qui parle → これ, près de l'autre → それ, loin → あれ", () => {
+    assert.equal(L.serieDemonstrative("gauche", "gauche"), "ko");
+    assert.equal(L.serieDemonstrative("droite", "droite"), "ko");
+    assert.equal(L.serieDemonstrative("droite", "gauche"), "so");
+    assert.equal(L.serieDemonstrative("gauche", "droite"), "so");
+    assert.equal(L.serieDemonstrative("loin", "gauche"), "a");
+    assert.equal(L.serieDemonstrative("loin", "droite"), "a");
+  });
+
+  test.it("dans un dialogue, これ et それ s'échangent, あれ reste あれ", () => {
+    assert.equal(L.serieReponse("ko"), "so");
+    assert.equal(L.serieReponse("so"), "ko");
+    assert.equal(L.serieReponse("a"), "a");
+    // Cohérent avec la scène : celui qui répond voit l'objet de son côté.
+    for (const position of ["gauche", "droite", "loin"]) {
+      const question = L.serieDemonstrative(position, "gauche");
+      assert.equal(L.serieReponse(question), L.serieDemonstrative(position, "droite"), position);
+    }
+  });
+
+  test.it("les phrases du cours 6", () => {
+    assert.equal(L.phraseDemonstrative("ko", hon), "これは本です。");
+    assert.equal(L.phraseDemonstrative("so", kasa, "kana"), "それはかさです。");
+    assert.equal(L.questionDemonstrative("a"), "あれは何ですか。");
+    assert.equal(L.questionDemonstrative("so", "kana"), "それはなんですか。");
+    assert.equal(L.groupeDemonstratif("a", hon), "あの本");
+    assert.equal(L.phraseGroupeDemonstratif("ko", hon, sensei), "この本は先生の本です。");
+    assert.equal(L.phraseGroupeDemonstratif("so", kasa, sensei, "kana"), "そのかさはせんせいのかさです。");
+  });
+
+  test.it("pièges : les deux autres séries et le pronom collé au nom (これ本)", () => {
+    for (const s of ["ko", "so", "a"]) {
+      const pieges = L.piegesGroupeDemonstratif(s, hon);
+      assert.equal(pieges.length, 3);
+      assert.ok(!pieges.includes(L.groupeDemonstratif(s, hon)), s);
+      assert.ok(pieges.includes(L.pronomDemonstratif(s) + "本"), s);
+      assert.equal(new Set(pieges).size, 3);
+    }
+  });
+
+  test.it("données : objets du cours 6, deux personnages, propriétaires", () => {
+    const jp = DEMONSTRATIFS.objets.map(o => o.jp);
+    for (const x of ["本", "傘", "辞書", "地図"]) assert.ok(jp.includes(x), x);
+    for (const o of DEMONSTRATIFS.objets) {
+      assert.ok(o.jp && o.kana && o.fr && o.emoji, JSON.stringify(o));
+      assert.ok(["m", "f"].includes(o.genre), o.jp);
+      assert.match(o.kana, /^[ぁ-ゖー]+$/, o.jp);
+    }
+    assert.equal(DEMONSTRATIFS.personnages.length, 2);
+    for (const p of DEMONSTRATIFS.proprietaires) assert.ok(p.jp && p.kana && p.fr, JSON.stringify(p));
+    assert.deepEqual(Object.keys(DEMONSTRATIFS.series).sort(), ["a", "ko", "so"]);
   });
 });

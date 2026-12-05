@@ -40,6 +40,9 @@ Pour ranger un nouveau jeu, il suffit de mettre `data-dossier="…"` sur sa cart
 - **Relier deux adjectifs** (`jeux/liaisons/`) : cours 12. Même connotation → 〜くて / 〜で (ou そして en deux phrases),
   connotations opposées → 〜ですが. Modes : « Quelle liaison ? », la bonne phrase (4 choix), construire la phrase.
   Les connotations (+ / −) sont dans `data/adjectifs.js`.
+- **これ・それ・あれ** (`jeux/demonstratifs/`) : cours 6. Une scène avec deux personnages et un objet près de l'un,
+  de l'autre ou au fond : choisir これ / それ / あれ, puis この / その / あの + nom (piège これ本), et répondre à
+  « それは何ですか。 » (le point de vue change : それ ↔ これ).
 - **どう ou どんな ?** (`jeux/interrogatifs/`) : cours 12. どう pour une opinion (日本はどうですか。), どんな + nom pour
   « quel genre de… » (京都はどんな町ですか。). Choisir la bonne question, puis la bonne réponse
   (deux adjectifs reliés pour どう, adjectif devant le nom pour どんな).
@@ -91,6 +94,7 @@ data/compteurs.js     compteurs de la leçon 3 et ce qu'on compte avec
 data/famille.js       membres de la famille (ma famille / votre famille), place dans l'arbre
 data/adjectifs.js     adjectifs en い et en な
 data/interrogatifs.js thèmes et noms pour どう / どんな
+data/demonstratifs.js objets, personnages et propriétaires pour これ / それ / あれ
 jeux/<nom-du-jeu>/    un dossier par jeu
 ```
 
