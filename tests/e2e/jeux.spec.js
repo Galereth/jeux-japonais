@@ -14,26 +14,47 @@ test.afterEach(async ({}, testInfo) => {
   expect(testInfo.erreurs, "erreurs JavaScript dans la page").toEqual([]);
 });
 
-test("l'accueil mène à tous les jeux et à la révision", async ({ page }) => {
-  await page.goto("/");
+test("l'accueil mène à tous les jeux, rangés par dossier, et à la révision", async ({ page }) => {
   const jeux = [
-    ["Flashcards", "Flashcards"],
-    ["Quiz de kana", "Quiz de kana"],
-    ["Quiz de kanji", "Quiz de kanji"],
-    ["Memory", "Memory"],
-    ["Compteurs", "Compteurs"],
-    ["La famille", "La famille"],
-    ["Les adjectifs", "Les adjectifs"],
-    ["Relier deux adjectifs", "Relier deux adjectifs"],
-    ["どう ou どんな", "どう ou どんな"],
-    ["Décrire une ville", "Décrire une ville"],
-    ["Révision du jour", "Révision du jour"]
+    ["Écriture", "Quiz de kana"], ["Écriture", "Quiz de kanji"],
+    ["Vocabulaire", "Flashcards"], ["Vocabulaire", "Memory"], ["Vocabulaire", "Compteurs"], ["Vocabulaire", "La famille"],
+    ["Grammaire", "Les adjectifs"], ["Grammaire", "Relier deux adjectifs"], ["Grammaire", "どう ou どんな"], ["Grammaire", "Décrire une ville"]
   ];
-  for (const [tuile, titre] of jeux) {
+  for (const [dossier, jeu] of jeux) {
     await page.goto("/");
-    await page.locator("a.tuile, a.bandeau-revision", { hasText: tuile }).click();
-    await expect(page.locator("h1")).toContainText(titre);
+    await page.locator("#dossiers .tuile", { hasText: dossier }).click();
+    await expect(page.locator("#titre-dossier")).toContainText(dossier);
+    await page.locator("#jeux .tuile", { hasText: jeu }).click();
+    await expect(page.locator("h1")).toContainText(jeu);
+    // Le lien de retour ramène dans le dossier du jeu.
+    await expect(page.locator("header.entete a").first()).toHaveText(`← ${dossier}`);
   }
+  await page.goto("/");
+  await page.locator("a.bandeau-revision").click();
+  await expect(page.locator("h1")).toContainText("Révision du jour");
+});
+
+test("dossiers : ouvrir, revenir, et chaque jeu est dans un seul dossier", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#dossiers .tuile")).toHaveCount(3);
+  const total = await page.locator("#jeux .tuile").count();
+  const parDossier = await page.locator("#jeux .tuile[data-dossier]").count();
+  expect(parDossier).toBe(total);
+
+  await page.locator("#dossiers .tuile", { hasText: "Grammaire" }).click();
+  await expect(page).toHaveURL(/#grammaire$/);
+  await expect(page.locator("#jeux .tuile:visible")).toHaveCount(4);
+  await expect(page.locator("#dossiers")).toBeHidden();
+
+  // Depuis un jeu, « ← Grammaire » ramène dans le dossier.
+  await page.locator("#jeux .tuile", { hasText: "Décrire une ville" }).click();
+  await page.locator("header.entete a").first().click();
+  await expect(page).toHaveURL(/#grammaire$/);
+  await expect(page.locator("#titre-dossier")).toContainText("Grammaire");
+
+  await page.getByText("← Tous les dossiers").click();
+  await expect(page.locator("#dossiers")).toBeVisible();
+  await expect(page.locator("#jeux")).toBeHidden();
 });
 
 test("flashcards : une série de 10 cartes jusqu'au résultat", async ({ page }) => {

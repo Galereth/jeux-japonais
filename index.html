@@ -6,7 +6,7 @@
   <title>Jeux de japonais</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=22">
+  <link rel="stylesheet" href="css/style.css?v=24">
 </head>
 <body>
   <main class="page">
@@ -22,62 +22,70 @@
       <span class="fleche">→</span>
     </a>
 
-    <div class="grille">
-      <a class="tuile" href="jeux/flashcards/index.html">
+    <!-- Les dossiers (construits à partir de data-dossier sur chaque carte de jeu) -->
+    <div class="grille" id="dossiers"></div>
+
+    <div class="entete-dossier cache" id="entete-dossier">
+      <a href="#" id="retour-dossiers">← Tous les dossiers</a>
+      <h2 id="titre-dossier"></h2>
+    </div>
+
+    <div class="grille cache" id="jeux">
+      <a class="tuile" href="jeux/flashcards/index.html" data-dossier="vocabulaire">
         <div class="kanji">単語</div>
         <h2>Flashcards</h2>
         <p>Retourne les cartes du vocabulaire de tes leçons, avec la prononciation.</p>
         <span class="etiquette">Leçons 1 à 3</span>
       </a>
-      <a class="tuile" href="jeux/quiz-kana/index.html">
+      <a class="tuile" href="jeux/quiz-kana/index.html" data-dossier="ecriture">
         <div class="kanji">かな</div>
         <h2>Quiz de kana</h2>
         <p>Hiragana et katakana : retrouve la bonne lecture, ou le bon kana.</p>
         <span class="etiquette">Hiragana · Katakana</span>
       </a>
-      <a class="tuile" href="jeux/quiz-kanji/index.html">
+      <a class="tuile" href="jeux/quiz-kanji/index.html" data-dossier="ecriture">
         <div class="kanji">漢字</div>
         <h2>Quiz de kanji</h2>
         <p>Retrouve le sens et la lecture des kanji de tes fiches.</p>
         <span class="etiquette">44 kanji · Leçons 1 à 3</span>
       </a>
-      <a class="tuile" href="jeux/memory/index.html">
+      <a class="tuile" href="jeux/memory/index.html" data-dossier="vocabulaire">
         <div class="kanji">記憶</div>
         <h2>Memory</h2>
         <p>Retrouve les paires japonais ↔ français, kanji ↔ lecture ou kanji ↔ sens.</p>
         <span class="etiquette">Vocabulaire · Kanji</span>
       </a>
-      <a class="tuile" href="jeux/compteurs/index.html">
+      <a class="tuile" href="jeux/compteurs/index.html" data-dossier="vocabulaire">
         <div class="kanji">何匹</div>
         <h2>Compteurs</h2>
         <p>Personnes, animaux, oiseaux : 人, 匹, 頭, 羽 et leurs lectures irrégulières.</p>
         <span class="etiquette">Leçon 3</span>
       </a>
-      <a class="tuile" href="jeux/famille/index.html">
+      <a class="tuile" href="jeux/famille/index.html" data-dossier="vocabulaire">
         <div class="kanji">家族</div>
         <h2>La famille</h2>
         <p>Ma famille (母) ou la vôtre (お母さん) ? Avec un arbre généalogique.</p>
         <span class="etiquette">Leçon 3</span>
       </a>
-      <a class="tuile" href="jeux/adjectifs/index.html">
+      <a class="tuile" href="jeux/adjectifs/index.html" data-dossier="grammaire">
         <div class="kanji">形容詞</div>
         <h2>Les adjectifs</h2>
         <p>い ou な ? 静かな町, 小さくないです, あまり大きくないです.</p>
         <span class="etiquette">Leçon 2</span>
       </a>
-      <a class="tuile" href="jeux/liaisons/index.html">
+      <a class="tuile" href="jeux/liaisons/index.html" data-dossier="grammaire">
         <div class="kanji">くて・で</div>
         <h2>Relier deux adjectifs</h2>
         <p>Bruyant et sale, célèbre mais sale : くて, で ou ですが ?</p>
         <span class="etiquette">Leçon 2 · cours 12</span>
       </a>
-      <a class="tuile" href="jeux/interrogatifs/index.html">
+      <a class="tuile" href="jeux/interrogatifs/index.html" data-dossier="grammaire">
         <div class="kanji">どう</div>
         <h2>どう ou どんな ?</h2>
         <p>Demander une opinion ou « quel genre de… », puis y répondre.</p>
         <span class="etiquette">Leçon 2 · cours 12</span>
       </a>
-      <a class="tuile" href="jeux/description/index.html">
+      <a class="tuile" href="jeux/description/index.html" data-dossier="grammaire">
         <div class="kanji">町</div>
         <h2>Décrire une ville</h2>
         <p>Tout combiner en une phrase : 奈良は静かで、小さい町です。</p>
@@ -85,7 +93,45 @@
       </a>
     </div>
   </main>
-  <script src="js/logique.js?v=22"></script>
+  <script src="js/logique.js?v=24"></script>
+  <script>
+    // Dossiers de jeux : l'accueil montre les dossiers, un clic montre les jeux du dossier.
+    // L'adresse garde le dossier ouvert (index.html#grammaire), pour y revenir depuis un jeu.
+    const DOSSIERS = [
+      { id: "ecriture", kanji: "文字", nom: "Écriture", texte: "Lire les kana et les kanji." },
+      { id: "vocabulaire", kanji: "単語", nom: "Vocabulaire", texte: "Les mots des cours, la famille, compter." },
+      { id: "grammaire", kanji: "文法", nom: "Grammaire", texte: "Adjectifs, liaisons, questions, phrases entières." }
+    ];
+    const cartes = [...document.querySelectorAll("#jeux .tuile")];
+    const zoneDossiers = document.getElementById("dossiers");
+    for (const d of DOSSIERS) {
+      const jeux = cartes.filter(c => c.dataset.dossier === d.id);
+      const a = document.createElement("a");
+      a.className = "tuile dossier";
+      a.href = "#" + d.id;
+      a.dataset.id = d.id;
+      a.innerHTML = `<div class="kanji">${d.kanji}</div><h2>📁 ${d.nom}</h2><p>${d.texte}</p>
+        <ul class="liste-jeux">${jeux.map(j => `<li>${j.querySelector("h2").textContent}</li>`).join("")}</ul>
+        <span class="etiquette">${jeux.length} jeu${jeux.length > 1 ? "x" : ""}</span>`;
+      zoneDossiers.appendChild(a);
+    }
+    function afficherDossier() {
+      const id = location.hash.slice(1);
+      const d = DOSSIERS.find(x => x.id === id);
+      document.getElementById("dossiers").classList.toggle("cache", !!d);
+      document.getElementById("entete-dossier").classList.toggle("cache", !d);
+      document.getElementById("jeux").classList.toggle("cache", !d);
+      if (d) {
+        document.getElementById("titre-dossier").innerHTML = `<span class="hanko">${d.kanji}</span>${d.nom}`;
+        cartes.forEach(c => c.classList.toggle("cache", c.dataset.dossier !== d.id));
+      }
+      window.scrollTo(0, 0);
+    }
+    document.getElementById("retour-dossiers").addEventListener("click", e => { e.preventDefault(); history.pushState(null, "", location.pathname); afficherDossier(); });
+    window.addEventListener("hashchange", afficherDossier);
+    window.addEventListener("popstate", afficherDossier);
+    afficherDossier();
+  </script>
   <script>
     // Rappel de la série de révision sur l'accueil.
     try {
@@ -98,12 +144,12 @@
       else if (serie > 0) texte.textContent = `Pas encore faite aujourd'hui · garde ta série de ${jours(serie)} !`;
     } catch (e) { /* stockage indisponible */ }
   </script>
-  <script src="data/vocabulaire.js?v=22"></script>
-  <script src="data/adjectifs.js?v=22"></script>
-  <script src="data/famille.js?v=22"></script>
-  <script src="data/compteurs.js?v=22"></script>
-  <script src="data/interrogatifs.js?v=22"></script>
-  <script src="data/kanji.js?v=22"></script>
-  <script src="js/furigana.js?v=22"></script>
+  <script src="data/vocabulaire.js?v=24"></script>
+  <script src="data/adjectifs.js?v=24"></script>
+  <script src="data/famille.js?v=24"></script>
+  <script src="data/compteurs.js?v=24"></script>
+  <script src="data/interrogatifs.js?v=24"></script>
+  <script src="data/kanji.js?v=24"></script>
+  <script src="js/furigana.js?v=24"></script>
 </body>
 </html>

@@ -9,6 +9,10 @@ Une fois le dépôt sur GitHub, on peut l'activer avec **GitHub Pages** (Setting
 
 ## Jeux
 
+L'accueil range les jeux en trois dossiers : **Écriture** (kana, kanji), **Vocabulaire** (flashcards, memory,
+compteurs, famille) et **Grammaire** (adjectifs, liaisons, どう / どんな, décrire une ville).
+Pour ranger un nouveau jeu, il suffit de mettre `data-dossier="…"` sur sa carte dans `index.html`.
+
 - **Révision du jour** (`jeux/revision/`) : 10, 15 ou 25 questions tirées de tous les jeux (vocabulaire, kana, kanji,
   compteurs, famille, adjectifs, liaisons d'adjectifs, どう / どんな, décrire une ville), en commençant par ce qui est « à revoir ». Les résultats comptent aussi pour les jeux, et inversement.
   Série de jours d'affilée affichée sur l'accueil.
