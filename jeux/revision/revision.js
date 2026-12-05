@@ -15,7 +15,8 @@
     description: "description-stats",
     personne: "personne-stats",
     demonstratifs: "demonstratifs-stats",
-    corps: "corps-stats"
+    corps: "corps-stats",
+    "ma-famille": "ma-famille-stats"
   };
   const stats = Object.fromEntries(Object.entries(STOCKS).map(([s, cle]) => [s, Commun.lire(cle, {})]));
 
@@ -31,7 +32,8 @@
     { id: "demonstratifs", nom: "これ・それ・あれ", emoji: "これ" },
     { id: "interrogatifs", nom: "どう ou どんな", emoji: "どう" },
     { id: "description", nom: "Décrire une ville", emoji: "町" },
-    { id: "personne", nom: "Décrire une personne", emoji: "人" }
+    { id: "personne", nom: "Décrire une personne", emoji: "人" },
+    { id: "ma-famille", nom: "Décrire ma famille", emoji: "家族" }
   ];
 
   const reglages = Commun.lire("revision-reglages", { sujets: SUJETS.map(s => s.id) });
@@ -211,6 +213,31 @@
         };
       }
     })));
+  }
+
+  // Décrire ma famille (cours 13 et 14) : une famille dessinée, une phrase à trou.
+  // Un élément par type de trou, mêmes statistiques que le jeu.
+  function elementsMaFamille() {
+    const types = ["nombre", "membre", "enfant-unique", "frere-soeur", "compteur-personnes", "to", "animal", "compteur-animaux"];
+    return types.map(type => ({
+      sujet: "ma-famille", cle: type,
+      fabriquer: () => {
+        const f = Logique.genererFamille(Math.random, type);
+        const phrases = Logique.phrasesFamille(f, window.FAMILLE, window.COMPTEURS, window.CHIFFRES);
+        const phrase = phrases.find(p => p.segments.some(s => s.trou === type));
+        const trou = melanger(phrase.segments.filter(s => s.trou === type))[0];
+        const texte = phrase.segments.map(s => s === trou ? "＿＿" : s.jp).join("");
+        const complet = Logique.textePhrase(phrase), kana = Logique.textePhrase(phrase, "kana");
+        return {
+          consigne: "« 私 » présente sa famille (dessin ci-dessous). Que faut-il à la place de ＿＿ ?",
+          texte, jp: true, petit: true,
+          illustration: DessinFamille.html(f),
+          choix: melanger([trou.jp, ...trou.pieges]).map(x => ({ texte: x, juste: x === trou.jp, jp: true })),
+          info: `<div class="jp">${complet}</div><div class="jp lect">${kana}</div><div>${phrase.fr}</div><div>${trou.regle}</div>`,
+          son: kana, resume: [complet, trou.regle]
+        };
+      }
+    }));
   }
 
   // Le corps humain (cours 15) : la partie est montrée sur le personnage, on choisit son nom.
@@ -393,7 +420,7 @@
     })));
   }
 
-  const FABRIQUES = { vocab: elementsVocab, kana: elementsKana, kanji: elementsKanji, compteurs: elementsCompteurs, famille: elementsFamille, corps: elementsCorps, adjectifs: () => [...elementsAdjectifs(), ...elementsAmari(), ...elementsNom()], liaisons: elementsLiaisons, interrogatifs: elementsInterrogatifs, demonstratifs: elementsDemonstratifs, description: () => elementsDescription("description"), personne: () => elementsDescription("personne") };
+  const FABRIQUES = { vocab: elementsVocab, kana: elementsKana, kanji: elementsKanji, compteurs: elementsCompteurs, famille: elementsFamille, corps: elementsCorps, adjectifs: () => [...elementsAdjectifs(), ...elementsAmari(), ...elementsNom()], liaisons: elementsLiaisons, interrogatifs: elementsInterrogatifs, demonstratifs: elementsDemonstratifs, description: () => elementsDescription("description"), personne: () => elementsDescription("personne"), "ma-famille": elementsMaFamille };
   const elements = Object.fromEntries(SUJETS.map(s => [s.id, FABRIQUES[s.id]()]));
 
   // --- Bilan ---

@@ -616,3 +616,36 @@ body.sans-furigana ruby.furi rt { display: none; }
 .personnage.interactif .dessin [data-partie]:hover { filter: brightness(1.06); }
 .personnage.interactif .repere:hover .pastille { fill: var(--rouge-clair); }
 .phrase-exemple .mot-corps { font-size: 1.6rem; font-weight: 700; }
+
+/* --- Décrire ma famille --- */
+.dessin-famille {
+  margin: 12px auto 8px; max-width: 460px; padding: 10px 8px;
+  background: #f3eee3; border: 1px solid var(--trait); border-radius: var(--rayon);
+  display: flex; flex-direction: column; gap: 6px;
+}
+.rangee-famille { display: flex; justify-content: center; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+.rangee-famille + .rangee-famille { border-top: 1px dashed var(--trait); padding-top: 6px; }
+.membre { display: flex; flex-direction: column; align-items: center; min-width: 52px; padding: 2px 4px; border: 2px solid transparent; border-radius: 10px; }
+.membre .emoji { font-size: 2.3rem; line-height: 1.1; }
+.membre .legende { font-size: .8rem; color: var(--gris); min-height: 1em; white-space: nowrap; }
+.membre.moi { border-color: var(--rouge); background: var(--rouge-clair); }
+.membre.moi .legende { color: var(--rouge); }
+.rangee-famille.animaux .emoji { font-size: 1.8rem; }
+.texte-famille { text-align: left; max-width: 520px; margin: 10px auto 0; font-size: 1.3rem; line-height: 2.1; }
+.phrase-famille { margin: 0 0 4px; }
+.texte-famille .trou {
+  display: inline-block; min-width: 2.6em; text-align: center; padding: 0 6px; margin: 0 2px;
+  border-bottom: 2px solid var(--trait); border-radius: 6px; color: var(--gris); line-height: 1.5;
+}
+.texte-famille .trou.actif { border: 2px solid var(--rouge); background: var(--rouge-clair); color: var(--rouge); }
+.texte-famille .trou.bon { background: var(--vert-clair); color: var(--vert); border-bottom-color: var(--vert); font-weight: 700; }
+.texte-famille .trou.mauvais { background: var(--rouge-clair); color: var(--vert); border-bottom-color: var(--rouge); font-weight: 700; }
+.texte-famille .trou s { color: var(--rouge); font-weight: 400; margin-right: 6px; }
+.traduction-famille { margin-top: 6px; }
+@media (max-width: 520px) {
+  .texte-famille { font-size: 1.1rem; }
+  .membre { min-width: 44px; }
+  .membre .emoji { font-size: 2rem; }
+}
+.reponse.jp.mot-long { font-size: 1.6rem; white-space: nowrap; }
+.phrase-exemple .lect.lecture-famille { font-size: 1rem; }

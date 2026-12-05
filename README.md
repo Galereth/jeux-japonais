@@ -49,6 +49,10 @@ Pour ranger un nouveau jeu, il suffit de mettre `data-dossier="…"` sur sa cart
 - **どう ou どんな ?** (`jeux/interrogatifs/`) : cours 12. どう pour une opinion (日本はどうですか。), どんな + nom pour
   « quel genre de… » (京都はどんな町ですか。). Choisir la bonne question, puis la bonne réponse
   (deux adjectifs reliés pour どう, adjectif devant le nom pour どんな).
+- **Décrire ma famille** (`jeux/ma-famille/`) : cours 13 et 14. Une famille tirée au hasard et dessinée
+  (`js/famille-dessin.js` : âges des enfants, 私 encadré, animaux) ; compléter son texte, un trou par phrase :
+  私の家族は五人です。/ 父と母と兄と私です。/ 私は兄が一人と妹が二人います。/ 私は猫が二匹います。
+  Les types de trous les plus ratés reviennent d'abord. Aussi dans la révision du jour, avec le dessin.
 - **Décrire une ville** (`jeux/description/`) et **Décrire une personne** (`jeux/personne/`, leçon 3 :
   田中さんは優しくて、明るい人です。) : le même code (`jeux/description/description.js`, choisi par `data-domaine`),
   deux progressions séparées. Tout combiné en une phrase. Trois structures :

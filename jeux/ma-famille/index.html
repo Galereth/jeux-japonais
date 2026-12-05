@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Décrire ma famille — Jeux de japonais</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../css/style.css?v=29">
+</head>
+<body>
+  <main class="page">
+    <header class="entete">
+      <a href="../../index.html#grammaire">← Grammaire</a>
+      <a href="#" id="lien-reglages" class="cache">Changer les réglages</a>
+    </header>
+
+    <!-- Écran 1 : réglages -->
+    <section id="ecran-reglages">
+      <h1><span class="hanko">家族</span>Décrire ma famille</h1>
+      <p class="sous-titre">Une famille est dessinée : complète le petit texte où « 私 » la présente.</p>
+
+      <details class="panneau rappel">
+        <summary>Revoir la règle (cours 13 et 14)</summary>
+        <div class="regles">
+          <div class="regle">
+            <h3>Combien de personnes ?</h3>
+            <p class="jp exemple">私の家族は四人です。</p>
+            <p>On se compte aussi ! 一人 (ひとり), 二人 (ふたり), 三人 (さんにん), 四人 (よにん)…</p>
+            <p class="jp">父と母と兄と私です。</p>
+            <p>Pour sa propre famille : la forme modeste (兄, pas お兄さん).</p>
+          </div>
+          <div class="regle">
+            <h3>います + nombre</h3>
+            <p class="jp exemple">私は兄が一人と妹が二人います。</p>
+            <p>« J'ai un grand frère et deux petites sœurs. » と relie les noms.</p>
+            <p>Sans frère ni sœur : <span class="jp">私は一人っ子です。</span></p>
+          </div>
+          <div class="regle">
+            <h3>Les animaux</h3>
+            <p class="jp exemple">私は猫が二匹います。</p>
+            <p>Petits animaux : 匹 (いっぴき, にひき, さんびき).</p>
+          </div>
+        </div>
+      </details>
+
+      <div class="panneau">
+        <h2>Options</h2>
+        <div class="choix">
+          <label><input type="radio" name="nombre" value="3" checked> 3 familles</label>
+          <label><input type="radio" name="nombre" value="5"> 5 familles</label>
+        </div>
+        <div class="choix" style="margin-top:8px">
+          <label><input type="checkbox" id="opt-audio" checked> Lire le texte à la fin de chaque famille</label>
+        </div>
+      </div>
+
+      <button class="btn-principal" id="btn-commencer">Commencer</button>
+    </section>
+
+    <!-- Écran 2 : jeu -->
+    <section id="ecran-jeu" class="cache">
+      <div class="progression">
+        <span id="txt-progression">0 / 0</span>
+        <div class="barre"><div id="barre"></div></div>
+        <span id="txt-serie" title="Bonnes réponses d'affilée"></span>
+      </div>
+
+      <div class="panneau question">
+        <button class="btn-audio cache" id="btn-audio" title="Écouter">🔊</button>
+        <div class="consigne" id="consigne"></div>
+        <div id="dessin"></div>
+        <div class="texte-famille jp" id="texte"></div>
+        <div class="retour" id="retour"></div>
+        <div class="phrase-exemple cache" id="info"></div>
+      </div>
+
+      <div class="reponses" id="reponses"></div>
+
+      <button class="btn-principal suivant cache" id="btn-suivant">Suivant →</button>
+      <p class="raccourcis" id="aide-clavier">Clavier : touches 1 à 4 pour répondre · Entrée pour continuer</p>
+    </section>
+
+    <!-- Écran 3 : résultat -->
+    <section id="ecran-resultat" class="cache">
+      <div class="panneau resultat">
+        <h2>C'est fini !</h2>
+        <div class="score" id="score"></div>
+        <p id="txt-resultat"></p>
+        <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin-top:16px;">
+          <button class="btn-principal" id="btn-rejouer">Nouvelles familles</button>
+          <button class="btn-secondaire" id="btn-revoir">Revoir mes erreurs</button>
+        </div>
+        <ul class="liste-mots" id="liste-erreurs"></ul>
+      </div>
+    </section>
+  </main>
+
+  <script src="../../data/famille.js?v=29"></script>
+  <script src="../../data/compteurs.js?v=29"></script>
+  <script src="../../js/logique.js?v=29"></script>
+  <script src="../../js/commun.js?v=29"></script>
+  <script src="../../js/famille-dessin.js?v=29"></script>
+  <script src="ma-famille.js?v=29"></script>
+  <script src="../../data/vocabulaire.js?v=29"></script>
+  <script src="../../data/adjectifs.js?v=29"></script>
+  <script src="../../data/kanji.js?v=29"></script>
+  <script src="../../js/furigana.js?v=29"></script>
+</body>
+</html>

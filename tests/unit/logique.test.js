@@ -683,6 +683,13 @@ test.describe("furigana", () => {
       }
     }
     for (const p of win.CORPS) phrases.push(p.jp, p.ex[0]);
+    // Décrire ma famille : textes et pièges de nombreuses familles.
+    const hasardF = hasardFixe(7);
+    for (let i = 0; i < 200; i++) {
+      for (const p of L.phrasesFamille(L.genererFamille(hasardF), win.FAMILLE, win.COMPTEURS, win.CHIFFRES, hasardF)) {
+        phrases.push(L.textePhrase(p), ...p.segments.flatMap(x => x.pieges || []));
+      }
+    }
     const manques = [...new Set(phrases.filter(p => oublis(p).length))];
     assert.deepEqual(manques.slice(0, 10), []);
   });
@@ -890,5 +897,75 @@ test.describe("Le corps humain", () => {
     // Après la réponse, la pastille affiche le mot.
     const apres = DessinCorps.svg({ parties: CORPS, pastilles: ["鼻"], marque: "鼻", etats: { "鼻": "bon" } });
     assert.ok(apres.includes(">鼻</text>") && apres.includes("repere bon"));
+  });
+});
+
+test.describe("Décrire ma famille", () => {
+  const win = Object.assign({}, chargerDonnees("data/famille.js"), chargerDonnees("data/compteurs.js"));
+  const texte = (f, rand) => L.phrasesFamille(f, win.FAMILLE, win.COMPTEURS, win.CHIFFRES, rand);
+
+  test.it("l'exemple du cours 13 : 父と母と兄と私です。", () => {
+    const f = { ageMoi: 10, grandsParents: [], fratrie: [{ id: "grand-frere", age: 15 }], animal: null };
+    const p = texte(f);
+    assert.equal(L.personnesFamille(f), 4);
+    assert.deepEqual(p.map(x => L.textePhrase(x)), ["私の家族は四人です。", "父と母と兄と私です。", "私は兄が一人います。"]);
+    assert.equal(L.textePhrase(p[0], "kana"), "わたしのかぞくはよにんです。");
+    assert.equal(p[2].fr, "J'ai un grand frère.");
+  });
+
+  test.it("と entre les groupes, 一人っ子, et les animaux avec 匹", () => {
+    const f = { ageMoi: 10, grandsParents: ["grand-mere"], animal: { jp: "猫", kana: "ねこ", fr: ["chat", "chats"], emoji: "🐈", n: 2 },
+      fratrie: [{ id: "grand-frere", age: 15 }, { id: "petite-soeur", age: 6 }, { id: "petite-soeur", age: 3 }] };
+    const p = texte(f);
+    assert.equal(L.textePhrase(p[0]), "私の家族は七人です。");
+    assert.equal(L.textePhrase(p[1]), "祖母と父と母と兄と妹と私です。");
+    assert.equal(L.textePhrase(p[2]), "私は兄が一人と妹が二人います。");
+    assert.equal(L.textePhrase(p[2], "kana"), "わたしはあにがひとりといもうとがふたりいます。");
+    assert.equal(p[2].fr, "J'ai un grand frère et deux petites sœurs.");
+    assert.equal(L.textePhrase(p[3]), "私は猫が二匹います。");
+    assert.equal(L.textePhrase(p[3], "kana"), "わたしはねこがにひきいます。");
+    assert.equal(p[3].fr, "J'ai deux chats.");
+    const seul = texte({ ageMoi: 9, grandsParents: [], fratrie: [], animal: null });
+    assert.equal(L.textePhrase(seul[2]), "私は一人っ子です。");
+  });
+
+  test.it("chaque trou a une seule bonne réponse parmi 4, et une explication", () => {
+    const rand = hasardFixe(3);
+    for (let i = 0; i < 300; i++) {
+      const f = L.genererFamille(rand);
+      const ids = [...f.grandsParents, "pere", "mere", ...f.fratrie.map(x => x.id)];
+      for (const p of texte(f, rand)) {
+        const trous = p.segments.filter(x => x.trou);
+        assert.ok(trous.length >= 1, L.textePhrase(p));
+        for (const t of trous) {
+          assert.equal(t.pieges.length, 3, `${t.trou} ${t.jp}`);
+          assert.equal(new Set([t.jp, ...t.pieges]).size, 4, `${t.trou} ${t.jp} ${t.pieges}`);
+          assert.ok(t.regle, t.trou);
+          // Les membres proposés en piège ne font pas partie de cette famille.
+          if (t.trou === "membre") {
+            for (const x of t.pieges.slice(1)) assert.ok(!ids.some(id => win.FAMILLE.find(m => m.id === id).moi.jp === x), x);
+          }
+        }
+      }
+    }
+  });
+
+  test.it("familles tirées : âges distincts, aînés plus âgés, et chaque type de trou peut être imposé", () => {
+    const rand = hasardFixe(11);
+    for (let i = 0; i < 300; i++) {
+      const f = L.genererFamille(rand);
+      const ages = [f.ageMoi, ...f.fratrie.map(x => x.age)];
+      assert.equal(new Set(ages).size, ages.length);
+      for (const x of f.fratrie) {
+        assert.ok(x.age >= 1);
+        assert.equal(x.id.startsWith("grand"), x.age > f.ageMoi, JSON.stringify(x));
+      }
+      assert.ok(L.personnesFamille(f) <= 10);
+    }
+    for (const type of ["nombre", "membre", "enfant-unique", "frere-soeur", "compteur-personnes", "to", "animal", "compteur-animaux"]) {
+      const f = L.genererFamille(rand, type);
+      assert.ok(L.typesTrousFamille(f).includes(type), type);
+      assert.ok(texte(f).some(p => p.segments.some(x => x.trou === type)), type);
+    }
   });
 });

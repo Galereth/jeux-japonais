@@ -19,7 +19,7 @@ test("l'accueil mène à tous les jeux, rangés par dossier, et à la révision"
     ["Écriture", "Quiz de kana"], ["Écriture", "Quiz de kanji"],
     ["Vocabulaire", "Flashcards"], ["Vocabulaire", "Memory"], ["Vocabulaire", "Compteurs"], ["Vocabulaire", "La famille"], ["Vocabulaire", "Le corps humain"],
     ["Grammaire", "これ・それ・あれ"], ["Grammaire", "Les adjectifs"], ["Grammaire", "Relier deux adjectifs"], ["Grammaire", "どう ou どんな"], ["Grammaire", "Décrire une ville"],
-    ["Grammaire", "Décrire une personne"]
+    ["Grammaire", "Décrire une personne"], ["Grammaire", "Décrire ma famille"]
   ];
   for (const [dossier, jeu] of jeux) {
     await page.goto("/");
@@ -44,7 +44,7 @@ test("dossiers : ouvrir, revenir, et chaque jeu est dans un seul dossier", async
 
   await page.locator("#dossiers .tuile", { hasText: "Grammaire" }).click();
   await expect(page).toHaveURL(/#grammaire$/);
-  await expect(page.locator("#jeux .tuile:visible")).toHaveCount(6);
+  await expect(page.locator("#jeux .tuile:visible")).toHaveCount(7);
   await expect(page.locator("#dossiers")).toBeHidden();
 
   // Depuis un jeu, « ← Grammaire » ramène dans le dossier.
@@ -220,7 +220,7 @@ test("révision du jour : une erreur au quiz de kana remonte dans la révision, 
   await expect(page.locator("#choix-sujets")).toContainText("1 à revoir");
 
   // Révision express : uniquement les kana, le kana raté doit être posé.
-  for (const sujet of ["Vocabulaire", "Kanji", "Compteurs", "Famille", "Adjectifs", "Relier deux adjectifs", "どう ou どんな", "Décrire une ville", "Décrire une personne", "これ・それ・あれ", "Le corps humain"]) await page.locator("#choix-sujets label", { hasText: new RegExp(sujet) }).click();
+  for (const sujet of ["Vocabulaire", "Kanji", "Compteurs", "Famille", "Adjectifs", "Relier deux adjectifs", "どう ou どんな", "Décrire une ville", "Décrire une personne", "これ・それ・あれ", "Le corps humain", "Décrire ma famille"]) await page.locator("#choix-sujets label", { hasText: new RegExp(sujet) }).click();
   await page.getByText("Express").click();
   await page.getByRole("button", { name: "Commencer la révision" }).click();
 
@@ -736,4 +736,79 @@ test("révision du jour : le corps humain, avec le personnage", async ({ page })
   // Les autres sujets n'ont pas d'illustration.
   await page.goto("/jeux/revision/");
   await expect(page.locator("#illustration")).toBeHidden();
+});
+
+// Décrire ma famille : la bonne réponse se déduit du dessin (on reconstruit la famille).
+async function reponseMaFamille(page) {
+  return page.evaluate(() => {
+    const rangees = [...document.querySelectorAll("#dessin .rangee-famille:not(.animaux)")];
+    const emojis = r => [...r.querySelectorAll(".membre .emoji")].map(e => e.textContent);
+    const grandsParents = rangees.length === 3 ? emojis(rangees[0]).map(e => e === "👴" ? "grand-pere" : "grand-mere") : [];
+    const enfants = [...rangees[rangees.length - 1].querySelectorAll(".membre")];
+    const ageDe = m => Number(m.querySelector(".legende").textContent.match(/(\d+) ans/)[1]);
+    const ageMoi = ageDe(enfants.find(m => m.classList.contains("moi")));
+    const fratrie = enfants.filter(m => !m.classList.contains("moi")).map(m => {
+      const age = ageDe(m), fille = m.querySelector(".emoji").textContent === "👧";
+      return { id: age > ageMoi ? (fille ? "grande-soeur" : "grand-frere") : (fille ? "petite-soeur" : "petit-frere"), age };
+    });
+    const animaux = [...document.querySelectorAll("#dessin .animaux .emoji")].map(e => e.textContent);
+    const animal = animaux.length ? { jp: animaux[0] === "🐈" ? "猫" : "犬", kana: animaux[0] === "🐈" ? "ねこ" : "いぬ", fr: ["", ""], emoji: animaux[0], n: animaux.length } : null;
+    const phrases = Logique.phrasesFamille({ ageMoi, grandsParents, fratrie, animal }, window.FAMILLE, window.COMPTEURS, window.CHIFFRES);
+    const trou = document.querySelector("#texte .trou.actif");
+    const p = [...document.querySelectorAll("#texte .phrase-famille")].indexOf(trou.parentElement);
+    const i = [...trou.parentElement.children].indexOf(trou);
+    return phrases[p].segments[i].jp;
+  });
+}
+
+test("décrire ma famille : compléter le texte de 3 familles d'après le dessin", async ({ page }) => {
+  await page.goto("/jeux/ma-famille/");
+  await page.getByText("Revoir la règle").click();
+  await expect(page.locator(".regles")).toContainText("私は兄が一人と妹が二人います。");
+  await page.getByRole("button", { name: "Commencer" }).click();
+  let trous = 0;
+  for (let famille = 0; famille < 3; famille++) {
+    await expect(page.locator("#dessin .membre.moi")).toHaveCount(1);
+    for (;;) {
+      const bonne = await reponseMaFamille(page);
+      await page.locator(".reponse").filter({ hasText: new RegExp(`^\\d${bonne}$`) }).click();
+      await expect(page.locator("#retour")).toContainText("✓");
+      trous += 1;
+      const texteBouton = await page.locator("#btn-suivant").innerText();
+      if (texteBouton.startsWith("Suivant")) { await page.locator("#btn-suivant").click(); continue; }
+      // Fin de la famille : plus aucun trou vide, texte en kana et traduction.
+      await expect(page.locator("#texte .trou.bon")).toHaveCount(await page.locator("#texte .phrase-famille").count());
+      await expect(page.locator("#info .traduction-famille")).toContainText("dans ma famille");
+      await page.locator("#btn-suivant").click();
+      break;
+    }
+  }
+  await expect(page.locator("#score")).toHaveText(`${trous} / ${trous}`);
+});
+
+test("décrire ma famille : une erreur montre la bonne réponse et l'explication", async ({ page }) => {
+  await page.goto("/jeux/ma-famille/");
+  await page.getByRole("button", { name: "Commencer" }).click();
+  const bonne = await reponseMaFamille(page);
+  await page.locator(".reponse").filter({ hasNotText: new RegExp(`^\\d${bonne}$`) }).first().click();
+  await expect(page.locator("#retour")).toContainText("✗");
+  await expect(page.locator("#texte .trou.mauvais s")).toHaveCount(1);
+  await expect(page.locator("#texte .trou.mauvais")).toContainText(bonne);
+});
+
+test("révision du jour : décrire ma famille, avec le dessin", async ({ page }) => {
+  await page.goto("/jeux/revision/");
+  for (const label of await page.locator("#choix-sujets label").all()) {
+    if (!(await label.innerText()).includes("Décrire ma famille")) await label.click();
+  }
+  await page.getByRole("button", { name: "Commencer la révision" }).click();
+  for (let i = 0; i < 8; i++) {
+    await expect(page.locator("#sujet")).toHaveText("Décrire ma famille");
+    await expect(page.locator("#illustration .membre.moi")).toHaveCount(1);
+    await expect(page.locator("#question")).toContainText("＿＿");
+    await page.locator(".reponse").first().click();
+    await expect(page.locator(".reponse.bon")).toHaveCount(1);
+    await page.getByRole("button", { name: "Suivant" }).click();
+  }
+  await expect(page.locator("#ecran-resultat")).toBeVisible();
 });

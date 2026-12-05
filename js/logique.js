@@ -577,6 +577,172 @@
     return [...autres, pronomDemonstratif(serie) + objet[champ]];
   }
 
+
+  // --- Décrire ma famille (leçon 3, cours 13 et 14) ---
+  const FRATRIE = ["grand-frere", "grande-soeur", "petit-frere", "petite-soeur"];
+  const FEMININ_FAMILLE = new Set(["mere", "grand-mere", "grande-soeur", "petite-soeur"]);
+  const ANIMAUX_FAMILLE = [
+    { jp: "猫", kana: "ねこ", fr: ["chat", "chats"], emoji: "🐈" },
+    { jp: "犬", kana: "いぬ", fr: ["chien", "chiens"], emoji: "🐕" }
+  ];
+  const NOMBRES_FR = { m: ["un", "deux", "trois"], f: ["une", "deux", "trois"] };
+
+  // Une famille tirée au hasard, vue par « 私 ».
+  // contrainte : type de trou qui doit exister dans le texte (pour la révision), ou null.
+  function genererFamille(rand = Math.random, contrainte = null) {
+    const entier = (a, b) => a + Math.floor(rand() * (b - a + 1));
+    for (let essai = 0; essai < 500; essai++) {
+      const ageMoi = entier(8, 15);
+      const grandsParents = ["grand-pere", "grand-mere"].filter(() => rand() < 0.3);
+      const nb = rand() < 0.2 ? 0 : entier(1, 3);
+      const fratrie = [];
+      const ages = new Set([ageMoi]);
+      for (let i = 0; i < nb; i++) {
+        const aine = rand() < 0.5, fille = rand() < 0.5;
+        const age = aine ? ageMoi + entier(2, 9) : ageMoi - entier(2, 7);
+        if (age < 1 || ages.has(age)) continue;
+        ages.add(age);
+        fratrie.push({ id: aine ? (fille ? "grande-soeur" : "grand-frere") : (fille ? "petite-soeur" : "petit-frere"), age });
+      }
+      fratrie.sort((a, b) => b.age - a.age);
+      const animal = rand() < 0.6 ? { ...ANIMAUX_FAMILLE[entier(0, 1)], n: entier(1, 3) } : null;
+      const famille = { ageMoi, grandsParents, fratrie, animal };
+      if (!contrainte || typesTrousFamille(famille).includes(contrainte)) return famille;
+    }
+    throw new Error(`pas de famille pour « ${contrainte} »`);
+  }
+
+  // Nombre de personnes de la famille, 私 compris (les animaux ne comptent pas).
+  const personnesFamille = f => 1 + 2 + f.grandsParents.length + f.fratrie.length;
+
+  // Fratrie regroupée dans l'ordre du cours : 兄, 姉, 弟, 妹 → [{ id, n }].
+  function groupesFratrie(f) {
+    return FRATRIE.map(id => ({ id, n: f.fratrie.filter(x => x.id === id).length })).filter(g => g.n > 0);
+  }
+
+  function typesTrousFamille(f) {
+    const types = ["nombre", "membre"];
+    const groupes = groupesFratrie(f);
+    if (!groupes.length) types.push("enfant-unique");
+    else types.push("frere-soeur", "compteur-personnes");
+    if (groupes.length >= 2) types.push("to");
+    if (f.animal) types.push("animal", "compteur-animaux");
+    return types;
+  }
+
+  // 二人 (ふたり), 三匹 (さんびき)…
+  function quantite(compteur, n, chiffres) {
+    return { jp: chiffres[n - 1][0] + compteur.k, kana: lectureCompteur(compteur, n) };
+  }
+
+  // Le texte de la famille, en phrases. Chaque phrase : { segments, fr }.
+  // Un segment est { jp, kana } ; ceux qui peuvent devenir un trou ont aussi
+  // { trou: type, pieges: [jp…], regle: "explication" }.
+  // membres = window.FAMILLE, compteurs = window.COMPTEURS, chiffres = window.CHIFFRES, rand : ordre des pièges.
+  function phrasesFamille(f, membres, compteurs, chiffres, rand = Math.random) {
+    const m = id => membres.find(x => x.id === id);
+    const cpt = k => compteurs.find(c => c.k === k);
+    const t = (jp, kana = jp) => ({ jp, kana });
+    const phrases = [];
+    const maj = x => x.charAt(0).toUpperCase() + x.slice(1);
+
+    // 1. 私の家族は五人です。
+    const N = personnesFamille(f);
+    const nombres = [N - 1, N + 1, N - 2, N + 2, N + 3].filter(x => x >= 1 && x <= 10 && x !== N).slice(0, 3);
+    phrases.push({
+      segments: [t("私の家族は", "わたしのかぞくは"), {
+        ...quantite(cpt("人"), N, chiffres), trou: "nombre",
+        pieges: nombres.map(x => quantite(cpt("人"), x, chiffres).jp),
+        regle: `On compte tout le monde, toi compris : ${N} personnes.`
+      }, t("です。")],
+      fr: `Nous sommes ${N} dans ma famille.`
+    });
+
+    // 2. 祖母と父と母と兄と私です。 (chaque membre une fois, même s'il y a deux 姉)
+    const ids = [...new Set([...f.grandsParents, "pere", "mere", ...f.fratrie.map(x => x.id)])];
+    // Pièges : la forme polie, et deux membres absents de cette famille (la réponse reste unique).
+    const absents = melanger(["grand-pere", "grand-mere", ...FRATRIE].filter(o => !ids.includes(o)), rand);
+    const segs = [];
+    ids.forEach(id => {
+      const x = m(id);
+      // Famille très nombreuse : on complète avec la forme polie d'un autre membre (toujours fausse ici).
+      const autres = [...absents.map(o => m(o).moi.jp), ...ids.filter(o => o !== id).map(o => m(o).vous.jp)].slice(0, 2);
+      segs.push({
+        jp: x.moi.jp, kana: x.moi.kana, trou: "membre",
+        pieges: [x.vous.jp, ...autres],
+        regle: `${maj(x.fr[0])} : ${x.moi.jp}. Pour sa propre famille, on emploie la forme modeste (pas ${x.vous.jp}).`
+      });
+      segs.push(t("と"));
+    });
+    segs.push(t("私です。", "わたしです。"));
+    const pluriel = id => {
+      const n = f.fratrie.filter(y => y.id === id).length;
+      const fr = m(id).fr[0];
+      return n > 1 ? fr.replace(/^(mon|ma) (\S+) (\S+)$/, "mes $2s $3s") : fr;
+    };
+    phrases.push({ segments: segs, fr: maj(ids.map(pluriel).join(", ") + " et moi.") });
+
+    // 3. 私は兄が一人と妹が二人います。 / 私は一人っ子です。
+    const groupes = groupesFratrie(f);
+    if (!groupes.length) {
+      phrases.push({
+        segments: [t("私は", "わたしは"), { jp: "一人っ子", kana: "ひとりっこ", trou: "enfant-unique",
+          pieges: ["一人", "兄弟", "子供"], regle: "Ni frère ni sœur : 一人っ子 (enfant unique)." }, t("です。")],
+        fr: "Je suis enfant unique."
+      });
+    } else {
+      const segs3 = [t("私は", "わたしは")];
+      const fr3 = [];
+      groupes.forEach((g, i) => {
+        const x = m(g.id);
+        const membresDuGroupe = f.fratrie.filter(y => y.id === g.id);
+        const aine = g.id.startsWith("grand");
+        const ages = membresDuGroupe.map(y => y.age + " ans").join(", ");
+        if (i > 0) segs3.push({ jp: "と", kana: "と", trou: "to", pieges: ["が", "は", "も"],
+          regle: "と relie deux noms : « et »." });
+        segs3.push({ jp: x.moi.jp, kana: x.moi.kana, trou: "frere-soeur",
+          pieges: FRATRIE.filter(o => o !== g.id).map(o => m(o).moi.jp),
+          regle: `${ages} : ${aine ? "plus âgé" + (FEMININ_FAMILLE.has(g.id) ? "e" : "") : "plus jeune"}${g.n > 1 ? "s" : ""} que toi (${f.ageMoi} ans) → ${x.moi.jp}.` });
+        segs3.push(t("が"));
+        const q = quantite(cpt("人"), g.n, chiffres);
+        const autresN = [g.n + 1, g.n > 1 ? g.n - 1 : g.n + 2];
+        segs3.push({ ...q, trou: "compteur-personnes",
+          pieges: [quantite(cpt("匹"), g.n, chiffres).jp, ...autresN.map(n => quantite(cpt("人"), n, chiffres).jp)],
+          regle: `人 pour compter les personnes : ${g.n} → ${q.jp} (${q.kana}).` });
+        const genre = FEMININ_FAMILLE.has(g.id) ? "f" : "m";
+        const nomFr = x.fr[0].replace(/^(mon|ma) /, "");
+        fr3.push(`${NOMBRES_FR[genre][g.n - 1]} ${g.n > 1 ? nomFr.replace(/(\S+) (\S+)$/, "$1s $2s") : nomFr}`);
+      });
+      segs3.push(t("います。"));
+      const frListe = fr3.length > 1 ? fr3.slice(0, -1).join(", ") + " et " + fr3[fr3.length - 1] : fr3[0];
+      phrases.push({ segments: segs3, fr: `J'ai ${frListe}.` });
+    }
+
+    // 4. 私は猫が二匹います。
+    if (f.animal) {
+      const a = f.animal;
+      const q = quantite(cpt("匹"), a.n, chiffres);
+      phrases.push({
+        segments: [t("私は", "わたしは"),
+          { jp: a.jp, kana: a.kana, trou: "animal", pieges: ["猫", "犬", "鼠", "亀"].filter(x => x !== a.jp).slice(0, 3),
+            regle: `${a.emoji} : ${a.jp} (${a.kana}).` },
+          t("が"),
+          { ...q, trou: "compteur-animaux",
+            pieges: [quantite(cpt("人"), a.n, chiffres).jp, quantite(cpt("頭"), a.n, chiffres).jp, quantite(cpt("羽"), a.n, chiffres).jp],
+            regle: `Un ${a.fr[0]} est un petit animal : 匹 → ${q.jp} (${q.kana}).` },
+          t("います。")],
+        fr: `J'ai ${a.n === 1 ? "un " + a.fr[0] : NOMBRES_FR.m[a.n - 1] + " " + a.fr[1]}.`
+      });
+    }
+
+    return phrases;
+  }
+
+  // Le texte d'une phrase (ou d'un trou remplacé par `remplacement`).
+  function textePhrase(phrase, champ = "jp") {
+    return phrase.segments.map(s => s[champ]).join("");
+  }
+
   const Logique = {
     melanger, difficulte, enregistrer, trierParDifficulte, completer, choisirDistracteurs,
     normaliserRomaji, romajiAccepte, lecturesKanji, lectureAPrononcer, premiereLecture,
@@ -590,7 +756,8 @@
     questionDou, questionDonna, questionsFausses, reponseDonna, piegesReponseDonna,
     structureValide, descriptionVille, morceauxDescription, piegesDescription, feminin, francaisDescription,
     serieDemonstrative, serieReponse, pronomDemonstratif, adjectifDemonstratif, phraseDemonstrative,
-    questionDemonstrative, groupeDemonstratif, phraseGroupeDemonstratif, piegesGroupeDemonstratif
+    questionDemonstrative, groupeDemonstratif, phraseGroupeDemonstratif, piegesGroupeDemonstratif,
+    genererFamille, personnesFamille, groupesFratrie, typesTrousFamille, phrasesFamille, textePhrase
   };
 
   if (typeof module !== "undefined" && module.exports) module.exports = Logique;

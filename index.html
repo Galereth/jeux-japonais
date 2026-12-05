@@ -6,7 +6,7 @@
   <title>Jeux de japonais</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=28">
+  <link rel="stylesheet" href="css/style.css?v=29">
 </head>
 <body>
   <main class="page">
@@ -97,6 +97,12 @@
         <p>Demander une opinion ou « quel genre de… », puis y répondre.</p>
         <span class="etiquette">Leçon 2 · cours 12</span>
       </a>
+      <a class="tuile" href="jeux/ma-famille/index.html" data-dossier="grammaire">
+        <div class="kanji">家族</div>
+        <h2>Décrire ma famille</h2>
+        <p>Une famille dessinée, un texte à compléter : 私は兄が一人と妹が二人います。</p>
+        <span class="etiquette">Leçon 3 · cours 13 et 14</span>
+      </a>
       <a class="tuile" href="jeux/description/index.html" data-dossier="grammaire">
         <div class="kanji">町</div>
         <h2>Décrire une ville</h2>
@@ -111,7 +117,7 @@
       </a>
     </div>
   </main>
-  <script src="js/logique.js?v=28"></script>
+  <script src="js/logique.js?v=29"></script>
   <script>
     // Dossiers de jeux : l'accueil montre les dossiers, un clic montre les jeux du dossier.
     // L'adresse garde le dossier ouvert (index.html#grammaire), pour y revenir depuis un jeu.
@@ -162,14 +168,14 @@
       else if (serie > 0) texte.textContent = `Pas encore faite aujourd'hui · garde ta série de ${jours(serie)} !`;
     } catch (e) { /* stockage indisponible */ }
   </script>
-  <script src="data/vocabulaire.js?v=28"></script>
-  <script src="data/adjectifs.js?v=28"></script>
-  <script src="data/famille.js?v=28"></script>
-  <script src="data/compteurs.js?v=28"></script>
-  <script src="data/interrogatifs.js?v=28"></script>
-  <script src="data/demonstratifs.js?v=28"></script>
-  <script src="data/corps.js?v=28"></script>
-  <script src="data/kanji.js?v=28"></script>
-  <script src="js/furigana.js?v=28"></script>
+  <script src="data/vocabulaire.js?v=29"></script>
+  <script src="data/adjectifs.js?v=29"></script>
+  <script src="data/famille.js?v=29"></script>
+  <script src="data/compteurs.js?v=29"></script>
+  <script src="data/interrogatifs.js?v=29"></script>
+  <script src="data/demonstratifs.js?v=29"></script>
+  <script src="data/corps.js?v=29"></script>
+  <script src="data/kanji.js?v=29"></script>
+  <script src="js/furigana.js?v=29"></script>
 </body>
 </html>
