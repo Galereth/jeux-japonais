@@ -12,7 +12,8 @@
     adjectifs: "adjectifs-stats",
     liaisons: "liaisons-stats",
     interrogatifs: "interrogatifs-stats",
-    description: "description-stats"
+    description: "description-stats",
+    personne: "personne-stats"
   };
   const stats = Object.fromEntries(Object.entries(STOCKS).map(([s, cle]) => [s, Commun.lire(cle, {})]));
 
@@ -25,7 +26,8 @@
     { id: "adjectifs", nom: "Adjectifs", emoji: "形容詞" },
     { id: "liaisons", nom: "Relier deux adjectifs", emoji: "くて・で" },
     { id: "interrogatifs", nom: "どう ou どんな", emoji: "どう" },
-    { id: "description", nom: "Décrire une ville ou une personne", emoji: "町" }
+    { id: "description", nom: "Décrire une ville", emoji: "町" },
+    { id: "personne", nom: "Décrire une personne", emoji: "人" }
   ];
 
   const reglages = Commun.lire("revision-reglages", { sujets: SUJETS.map(s => s.id) });
@@ -253,7 +255,7 @@
   }
 
   // Décrire une ville (cours 9 à 12) : une question par structure, mêmes statistiques que le jeu (mode « phrase »).
-  function elementsDescription() {
+  function elementsDescription(sujet = "description") {
     const { themes, noms } = window.INTERROGATIFS;
     const L2 = window.ADJECTIFS.find(l => l.lecon === 2), L3 = window.ADJECTIFS.find(l => l.lecon === 3);
     const ok = a => a.conno && !a.sansNom && !["いい", "興味深い"].includes(a.jp);
@@ -264,10 +266,11 @@
         paires: Logique.pairesAdjectifs([...L3.adjectifs.filter(a => ok(a) && a.jp !== "ハンサム"), ...L2.adjectifs.filter(a => ok(a) && a.personne)], contraires) }
     ];
     const auHasard = t => t[Math.floor(Math.random() * t.length)];
+    // « description » : villes et pays ; « personne » : personnes (deux jeux, deux progressions).
+    const d = sujet === "personne" ? domaines[1] : domaines[0];
     return ["te-nom", "ga-nom", "ga-amari"].map(structure => ({
-      sujet: "description", cle: `phrase:${structure}`,
+      sujet, cle: `phrase:${structure}`,
       fabriquer: () => {
-        const d = auHasard(domaines);
         const [a, b] = auHasard(d.paires.filter(([x, y]) => Logique.structureValide(structure, x, y)));
         const t = auHasard(d.sujets), nom = d.nom(t);
         const bonne = Logique.descriptionVille(t, nom, a, b, structure);
@@ -321,7 +324,7 @@
     })));
   }
 
-  const FABRIQUES = { vocab: elementsVocab, kana: elementsKana, kanji: elementsKanji, compteurs: elementsCompteurs, famille: elementsFamille, adjectifs: () => [...elementsAdjectifs(), ...elementsAmari(), ...elementsNom()], liaisons: elementsLiaisons, interrogatifs: elementsInterrogatifs, description: elementsDescription };
+  const FABRIQUES = { vocab: elementsVocab, kana: elementsKana, kanji: elementsKanji, compteurs: elementsCompteurs, famille: elementsFamille, adjectifs: () => [...elementsAdjectifs(), ...elementsAmari(), ...elementsNom()], liaisons: elementsLiaisons, interrogatifs: elementsInterrogatifs, description: () => elementsDescription("description"), personne: () => elementsDescription("personne") };
   const elements = Object.fromEntries(SUJETS.map(s => [s.id, FABRIQUES[s.id]()]));
 
   // --- Bilan ---

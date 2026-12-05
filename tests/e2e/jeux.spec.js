@@ -18,7 +18,8 @@ test("l'accueil mène à tous les jeux, rangés par dossier, et à la révision"
   const jeux = [
     ["Écriture", "Quiz de kana"], ["Écriture", "Quiz de kanji"],
     ["Vocabulaire", "Flashcards"], ["Vocabulaire", "Memory"], ["Vocabulaire", "Compteurs"], ["Vocabulaire", "La famille"],
-    ["Grammaire", "Les adjectifs"], ["Grammaire", "Relier deux adjectifs"], ["Grammaire", "どう ou どんな"], ["Grammaire", "Décrire une ville"]
+    ["Grammaire", "Les adjectifs"], ["Grammaire", "Relier deux adjectifs"], ["Grammaire", "どう ou どんな"], ["Grammaire", "Décrire une ville"],
+    ["Grammaire", "Décrire une personne"]
   ];
   for (const [dossier, jeu] of jeux) {
     await page.goto("/");
@@ -43,7 +44,7 @@ test("dossiers : ouvrir, revenir, et chaque jeu est dans un seul dossier", async
 
   await page.locator("#dossiers .tuile", { hasText: "Grammaire" }).click();
   await expect(page).toHaveURL(/#grammaire$/);
-  await expect(page.locator("#jeux .tuile:visible")).toHaveCount(4);
+  await expect(page.locator("#jeux .tuile:visible")).toHaveCount(5);
   await expect(page.locator("#dossiers")).toBeHidden();
 
   // Depuis un jeu, « ← Grammaire » ramène dans le dossier.
@@ -219,7 +220,7 @@ test("révision du jour : une erreur au quiz de kana remonte dans la révision, 
   await expect(page.locator("#choix-sujets")).toContainText("1 à revoir");
 
   // Révision express : uniquement les kana, le kana raté doit être posé.
-  for (const sujet of ["Vocabulaire", "Kanji", "Compteurs", "Famille", "Adjectifs", "Relier deux adjectifs", "どう ou どんな", "Décrire une ville"]) await page.locator("#choix-sujets label", { hasText: new RegExp(sujet) }).click();
+  for (const sujet of ["Vocabulaire", "Kanji", "Compteurs", "Famille", "Adjectifs", "Relier deux adjectifs", "どう ou どんな", "Décrire une ville", "Décrire une personne"]) await page.locator("#choix-sujets label", { hasText: new RegExp(sujet) }).click();
   await page.getByText("Express").click();
   await page.getByRole("button", { name: "Commencer la révision" }).click();
 
@@ -564,8 +565,7 @@ test("décrire une ville : la bonne phrase parmi 4", async ({ page }) => {
 });
 
 test("décrire une personne : construire la phrase", async ({ page }) => {
-  await page.goto("/jeux/description/");
-  await page.locator("input[name=quoi][value=personnes]").check();
+  await page.goto("/jeux/personne/");
   await page.getByText("5 phrases").click();
   await page.getByRole("button", { name: "Commencer" }).click();
   for (let i = 0; i < 5; i++) {

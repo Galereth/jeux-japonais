@@ -10,7 +10,7 @@ Une fois le dépôt sur GitHub, on peut l'activer avec **GitHub Pages** (Setting
 ## Jeux
 
 L'accueil range les jeux en trois dossiers : **Écriture** (kana, kanji), **Vocabulaire** (flashcards, memory,
-compteurs, famille) et **Grammaire** (adjectifs, liaisons, どう / どんな, décrire une ville).
+compteurs, famille) et **Grammaire** (adjectifs, liaisons, どう / どんな, décrire une ville, décrire une personne).
 Pour ranger un nouveau jeu, il suffit de mettre `data-dossier="…"` sur sa carte dans `index.html`.
 
 - **Révision du jour** (`jeux/revision/`) : 10, 15 ou 25 questions tirées de tous les jeux (vocabulaire, kana, kanji,
@@ -43,8 +43,9 @@ Pour ranger un nouveau jeu, il suffit de mettre `data-dossier="…"` sur sa cart
 - **どう ou どんな ?** (`jeux/interrogatifs/`) : cours 12. どう pour une opinion (日本はどうですか。), どんな + nom pour
   « quel genre de… » (京都はどんな町ですか。). Choisir la bonne question, puis la bonne réponse
   (deux adjectifs reliés pour どう, adjectif devant le nom pour どんな).
-- **Décrire une ville ou une personne** (`jeux/description/`) : cours 9 à 12 (villes et pays) et leçon 3 (personnes :
-  田中さんは優しくて、明るい人です。), tout combiné en une phrase. Trois structures :
+- **Décrire une ville** (`jeux/description/`) et **Décrire une personne** (`jeux/personne/`, leçon 3 :
+  田中さんは優しくて、明るい人です。) : le même code (`jeux/description/description.js`, choisi par `data-domaine`),
+  deux progressions séparées. Tout combiné en une phrase. Trois structures :
   奈良は静かで、小さい町です。 / パリは有名な町ですが、汚いです。 / パリは有名な町ですが、あまりきれいじゃありません。
   À construire avec des étiquettes ou à choisir parmi 4, avec les étapes du raisonnement après la réponse.
 - **Memory** (`jeux/memory/`) : retrouver les paires — mot japonais ↔ français, mot en kanji ↔ lecture en kana,

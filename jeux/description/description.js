@@ -18,7 +18,10 @@
   };
   const NOMS_STRUCTURES = { "te-nom": "① くて / で + nom", "ga-nom": "② nom + ですが", "ga-amari": "③ ですが、あまり" };
 
-  const stats = Commun.lire("description-stats", {});
+  // Le même code sert deux jeux : « Décrire une ville » (lieux) et « Décrire une personne » (personnes).
+  const DOMAINE = document.body.dataset.domaine === "personnes" ? "personnes" : "lieux";
+  const CLE_STATS = DOMAINE === "personnes" ? "personne-stats" : "description-stats";
+  const stats = Commun.lire(CLE_STATS, {});
   let questions = [];
   let index = 0, bonnes = 0, serie = 0;
   let erreurs = [];
@@ -54,9 +57,7 @@
     const mode = document.querySelector("input[name=mode]:checked").value;
     const nombre = Number(document.querySelector("input[name=nombre]:checked").value);
     opts = { audio: $("opt-audio").checked };
-    const quoi = document.querySelector("input[name=quoi]:checked").value;
-    const domaines = quoi === "tout" ? ["lieux", "personnes"] : [quoi];
-    questions = imposees ? Commun.melanger(imposees) : creerQuestions(mode, structuresChoisies(), nombre, domaines);
+    questions = imposees ? Commun.melanger(imposees) : creerQuestions(mode, structuresChoisies(), nombre, [DOMAINE]);
     index = 0; bonnes = 0; serie = 0; erreurs = [];
     afficher("jeu");
     poserQuestion();
@@ -189,7 +190,7 @@
     const q = questions[index];
     enAttente = true;
     stats[q.cle] = Logique.enregistrer(stats[q.cle], juste);
-    Commun.ecrire("description-stats", stats);
+    Commun.ecrire(CLE_STATS, stats);
 
     if (juste) {
       bonnes += 1; serie += 1;
