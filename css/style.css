@@ -592,3 +592,27 @@ body.sans-furigana ruby.furi rt { display: none; }
   .bulle { font-size: .8rem; padding: 2px 5px; }
 }
 .dialogue .qui.nom { width: auto; border-radius: 99px; padding: 0 8px; font-family: var(--jp); }
+
+/* --- Le corps humain : personnage à pastilles --- */
+.personnage { margin: 10px auto 4px; max-width: 380px; }
+.personnage svg.corps { width: 100%; height: auto; display: block; user-select: none; -webkit-tap-highlight-color: transparent; }
+.corps .repere line { stroke: #b9ae9f; stroke-width: 1.5; stroke-dasharray: 4 3; }
+.corps .repere .point { fill: #8b8176; }
+.corps .repere .zone { fill: transparent; }
+.corps .repere .pastille { fill: #fff; stroke: var(--rouge); stroke-width: 2; }
+.corps .repere text { font-family: var(--jp); font-weight: 700; text-anchor: middle; dominant-baseline: central; fill: var(--encre); pointer-events: none; }
+.corps .repere.marque .pastille { fill: var(--rouge); }
+.corps .repere.marque text { fill: #fff; }
+.corps .repere.marque line { stroke: var(--rouge); stroke-dasharray: none; stroke-width: 2; }
+.corps .repere.marque .point { fill: var(--rouge); r: 5; }
+.corps .repere.bon .pastille { fill: var(--vert-clair); stroke: var(--vert); }
+.corps .repere.bon text { fill: var(--vert); }
+.corps .repere.bon line { stroke: var(--vert); stroke-dasharray: none; stroke-width: 2; }
+.corps .repere.bon .point { fill: var(--vert); r: 5; }
+.corps .repere.mauvais .pastille { fill: var(--rouge-clair); stroke: var(--rouge); }
+.corps .repere.mauvais text { fill: var(--rouge); }
+.corps .repere.mauvais line { stroke: var(--rouge); stroke-dasharray: none; }
+.personnage.interactif [data-partie] { cursor: pointer; }
+.personnage.interactif .dessin [data-partie]:hover { filter: brightness(1.06); }
+.personnage.interactif .repere:hover .pastille { fill: var(--rouge-clair); }
+.phrase-exemple .mot-corps { font-size: 1.6rem; font-weight: 700; }

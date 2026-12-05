@@ -14,7 +14,7 @@ const restes = page => page.evaluate(() => Furigana.kanjiSansFurigana(document.g
 
 // Chaque jeu, réglages les plus larges, quelques questions : aucun kanji non étudié sans lecture,
 // ni dans la question, ni dans les choix, ni dans l'explication après la réponse.
-for (const jeu of ["flashcards", "quiz-kanji", "compteurs", "famille", "adjectifs", "liaisons", "interrogatifs", "demonstratifs", "description", "personne", "revision"]) {
+for (const jeu of ["flashcards", "quiz-kanji", "compteurs", "famille", "corps", "adjectifs", "liaisons", "interrogatifs", "demonstratifs", "description", "personne", "revision"]) {
   test(`furigana : ${jeu}, aucun kanji non étudié sans lecture`, async ({ page }) => {
     await page.goto(`/jeux/${jeu}/`);
     for (const sel of ["#choix-lecons input", "#choix-fiches input", "#choix-compteurs input", "#choix-sujets input"]) {
@@ -37,6 +37,8 @@ for (const jeu of ["flashcards", "quiz-kanji", "compteurs", "famille", "adjectif
       if (await page.locator("#construction").isVisible()) {
         await page.locator(".tuile-mot").first().click();
         await page.getByRole("button", { name: "Valider" }).click();
+      } else if (await page.locator("#personnage.interactif").isVisible()) {
+        await page.locator("#personnage .repere .pastille").first().click();
       } else {
         await page.locator(".reponse").first().click();
       }

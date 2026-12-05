@@ -30,6 +30,9 @@ Pour ranger un nouveau jeu, il suffit de mettre `data-dossier="…"` sur sa cart
 - **Compteurs** (`jeux/compteurs/`) : 人, 匹, 頭, 羽 de 1 à 10, d'après les cours 13 et 14.
   Modes : « Combien y en a-t-il ? » (des emojis à compter), « Comment ça se lit ? » (avec des pièges
   comme さんひき ou いちひき), « Quel compteur ? ». Tableau de rappel intégré, lectures irrégulières mises en avant.
+- **Le corps humain** (`jeux/corps/`) : cours 15. Un personnage dessiné (`js/corps-dessin.js`) avec une pastille
+  par partie : montrer 目, 耳, 口, 手, 足… (pastille ou dessin), ou nommer la partie montrée. Chaque réponse donne une
+  phrase du cours 15 (母は髪が長いです。). Aussi dans la révision du jour, avec le dessin.
 - **La famille** (`jeux/famille/`) : 私の家族 / ご家族 — choisir entre la forme modeste (母, 兄…) et la forme polie
   (お母さん, お兄さん…) selon de qui on parle. Modes : « Ma famille ou la vôtre ? », « Qui est-ce ? », arbre généalogique.
 - **Les adjectifs** (`jeux/adjectifs/`) : adjectifs des cours 9 et 10 (et leçon 3). い ou な ?, devant un nom
@@ -91,6 +94,7 @@ data/vocabulaire.js   vocabulaire des fiches de cours, rangé par leçon
 data/kana.js          hiragana et katakana, rangés par groupe
 data/kanji.js         kanji des fiches de cours (lectures, sens, exemples)
 data/compteurs.js     compteurs de la leçon 3 et ce qu'on compte avec
+data/corps.js         parties du corps : place sur le dessin, phrase d'exemple
 data/famille.js       membres de la famille (ma famille / votre famille), place dans l'arbre
 data/adjectifs.js     adjectifs en い et en な
 data/interrogatifs.js thèmes et noms pour どう / どんな

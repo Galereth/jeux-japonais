@@ -17,7 +17,7 @@ test.afterEach(async ({}, testInfo) => {
 test("l'accueil mène à tous les jeux, rangés par dossier, et à la révision", async ({ page }) => {
   const jeux = [
     ["Écriture", "Quiz de kana"], ["Écriture", "Quiz de kanji"],
-    ["Vocabulaire", "Flashcards"], ["Vocabulaire", "Memory"], ["Vocabulaire", "Compteurs"], ["Vocabulaire", "La famille"],
+    ["Vocabulaire", "Flashcards"], ["Vocabulaire", "Memory"], ["Vocabulaire", "Compteurs"], ["Vocabulaire", "La famille"], ["Vocabulaire", "Le corps humain"],
     ["Grammaire", "これ・それ・あれ"], ["Grammaire", "Les adjectifs"], ["Grammaire", "Relier deux adjectifs"], ["Grammaire", "どう ou どんな"], ["Grammaire", "Décrire une ville"],
     ["Grammaire", "Décrire une personne"]
   ];
@@ -220,7 +220,7 @@ test("révision du jour : une erreur au quiz de kana remonte dans la révision, 
   await expect(page.locator("#choix-sujets")).toContainText("1 à revoir");
 
   // Révision express : uniquement les kana, le kana raté doit être posé.
-  for (const sujet of ["Vocabulaire", "Kanji", "Compteurs", "Famille", "Adjectifs", "Relier deux adjectifs", "どう ou どんな", "Décrire une ville", "Décrire une personne", "これ・それ・あれ"]) await page.locator("#choix-sujets label", { hasText: new RegExp(sujet) }).click();
+  for (const sujet of ["Vocabulaire", "Kanji", "Compteurs", "Famille", "Adjectifs", "Relier deux adjectifs", "どう ou どんな", "Décrire une ville", "Décrire une personne", "これ・それ・あれ", "Le corps humain"]) await page.locator("#choix-sujets label", { hasText: new RegExp(sujet) }).click();
   await page.getByText("Express").click();
   await page.getByRole("button", { name: "Commencer la révision" }).click();
 
@@ -671,4 +671,69 @@ test("révision du jour : これ・それ・あれ y figure", async ({ page }) =
     await page.getByRole("button", { name: "Suivant" }).click();
   }
   await expect(page.locator("#ecran-resultat")).toBeVisible();
+});
+
+test("le corps humain : montrer chaque partie sur le personnage", async ({ page }) => {
+  await page.goto("/jeux/corps/");
+  await page.getByText("Revoir le vocabulaire").click();
+  await expect(page.locator("#liste-vocab li")).toHaveCount(12);
+  await page.getByRole("button", { name: "Commencer" }).click();
+  for (let i = 0; i < 12; i++) {
+    await expect(page.locator("#personnage .repere")).toHaveCount(12);
+    const mot = await page.locator("#question").innerText();
+    // Une question sur deux par la pastille, l'autre en touchant le dessin quand la partie y est seule.
+    const surDessin = i % 2 === 1 && ["目", "耳", "首", "手", "足", "お腹"].includes(mot);
+    if (surDessin) await page.locator(`#personnage .dessin [data-partie="${mot}"]`).first().click({ force: true });
+    else await page.locator(`#personnage .repere[data-partie="${mot}"] .pastille`).click();
+    await expect(page.locator("#retour")).toContainText("✓");
+    await expect(page.locator(`#personnage .repere.bon text`)).toHaveText(mot);
+    await expect(page.locator("#info")).toContainText("が");
+    await page.getByRole("button", { name: "Suivant" }).click();
+  }
+  await expect(page.locator("#score")).toHaveText("12 / 12");
+});
+
+test("le corps humain : une erreur dit ce qu'on a touché, et nommer la partie montrée", async ({ page }) => {
+  await page.goto("/jeux/corps/");
+  await page.getByRole("button", { name: "Commencer" }).click();
+  const mot = await page.locator("#question").innerText();
+  const autre = mot === "耳" ? "鼻" : "耳";
+  await page.locator(`#personnage .repere[data-partie="${autre}"] .pastille`).click();
+  await expect(page.locator("#retour")).toContainText(`Là, c'est ${autre}`);
+  await expect(page.locator("#personnage .repere.mauvais text")).toHaveText(autre);
+  await expect(page.locator("#personnage .repere.bon text")).toHaveText(mot);
+
+  await page.getByRole("link", { name: "Changer les réglages" }).click();
+  await page.locator("input[name=mode][value=nommer]").check();
+  await page.getByRole("button", { name: "Commencer" }).click();
+  for (let i = 0; i < 12; i++) {
+    await expect(page.locator("#personnage .repere")).toHaveCount(1);
+    await expect(page.locator("#personnage .repere.marque text")).toHaveText("?");
+    const mot = await page.locator("#personnage .repere").getAttribute("data-partie");
+    await expect(page.locator(".reponse")).toHaveCount(4);
+    await page.locator(".reponse").filter({ hasText: new RegExp(`^\\d${mot}$`) }).click();
+    await expect(page.locator("#retour")).toContainText("✓");
+    await page.getByRole("button", { name: "Suivant" }).click();
+  }
+  await expect(page.locator("#score")).toHaveText("12 / 12");
+});
+
+test("révision du jour : le corps humain, avec le personnage", async ({ page }) => {
+  await page.goto("/jeux/revision/");
+  for (const label of await page.locator("#choix-sujets label").all()) {
+    if (!(await label.innerText()).includes("Le corps humain")) await label.click();
+  }
+  await page.getByRole("button", { name: "Commencer la révision" }).click();
+  for (let i = 0; i < 12; i++) {
+    await expect(page.locator("#sujet")).toHaveText("Le corps humain");
+    await expect(page.locator("#illustration .repere")).toHaveCount(1);
+    const mot = await page.locator("#illustration .repere").getAttribute("data-partie");
+    await page.locator(".reponse").filter({ hasText: new RegExp(`^\\d${mot}$`) }).click();
+    await expect(page.locator("#retour")).toContainText("✓");
+    await page.getByRole("button", { name: "Suivant" }).click();
+  }
+  await expect(page.locator("#ecran-resultat")).toBeVisible();
+  // Les autres sujets n'ont pas d'illustration.
+  await page.goto("/jeux/revision/");
+  await expect(page.locator("#illustration")).toBeHidden();
 });

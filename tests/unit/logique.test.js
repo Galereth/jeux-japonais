@@ -604,7 +604,7 @@ test.describe("どう / どんな", () => {
 
 test.describe("furigana", () => {
   const F = require("../../js/furigana.js");
-  const fichiers = ["data/vocabulaire.js", "data/adjectifs.js", "data/famille.js", "data/compteurs.js", "data/interrogatifs.js", "data/demonstratifs.js", "data/kanji.js"];
+  const fichiers = ["data/vocabulaire.js", "data/adjectifs.js", "data/famille.js", "data/compteurs.js", "data/interrogatifs.js", "data/demonstratifs.js", "data/corps.js", "data/kanji.js"];
   const win = Object.assign({}, ...fichiers.map(f => chargerDonnees(f)));
   const lexique = F.construireLexique(win);
   const connus = F.kanjiConnus(win);
@@ -682,6 +682,7 @@ test.describe("furigana", () => {
         for (const p of win.DEMONSTRATIFS.proprietaires) phrases.push(L.phraseGroupeDemonstratif(s, o, p));
       }
     }
+    for (const p of win.CORPS) phrases.push(p.jp, p.ex[0]);
     const manques = [...new Set(phrases.filter(p => oublis(p).length))];
     assert.deepEqual(manques.slice(0, 10), []);
   });
@@ -844,5 +845,50 @@ test.describe("これ / それ / あれ", () => {
     assert.equal(DEMONSTRATIFS.personnages.length, 2);
     for (const p of DEMONSTRATIFS.proprietaires) assert.ok(p.jp && p.kana && p.fr, JSON.stringify(p));
     assert.deepEqual(Object.keys(DEMONSTRATIFS.series).sort(), ["a", "ko", "so"]);
+  });
+});
+
+test.describe("Le corps humain", () => {
+  const { CORPS } = chargerDonnees("data/corps.js");
+  const { DessinCorps } = chargerDonnees("js/corps-dessin.js");
+
+  test.it("les 12 parties du cours 15, avec lecture, sens et phrase d'exemple", () => {
+    const jp = CORPS.map(p => p.jp);
+    for (const x of ["頭", "髪", "顔", "目", "耳", "鼻", "口", "歯", "首", "お腹", "手", "足"]) assert.ok(jp.includes(x), x);
+    assert.equal(new Set(jp).size, jp.length);
+    for (const p of CORPS) {
+      assert.match(p.kana, /^[ぁ-ゖ]+$/, p.jp);
+      assert.ok(p.fr, p.jp);
+      // Individu は Partie du corps が Adjectif です。
+      assert.ok(p.ex[0].includes(p.jp + "が") && p.ex[0].endsWith("です。"), p.ex[0]);
+      assert.ok(p.ex[1].includes(p.kana + "が"), p.ex[1]);
+      assert.ok(p.ex[2], p.jp);
+    }
+  });
+
+  test.it("les pastilles sont bien espacées (faciles à toucher) et les points sont dans le dessin", () => {
+    for (const cote of ["g", "d"]) {
+      const ys = CORPS.filter(p => p.pastille[0] === cote).map(p => p.pastille[1]).sort((a, b) => a - b);
+      for (let i = 1; i < ys.length; i++) assert.ok(ys[i] - ys[i - 1] >= 40, `${cote} : ${ys[i - 1]} / ${ys[i]}`);
+      assert.ok(ys[0] >= 20 && ys[ys.length - 1] <= 480, cote);
+    }
+    for (const p of CORPS) {
+      const [x, y] = p.cible;
+      assert.ok(x > 60 && x < 300 && y > 30 && y < 490, p.jp);
+    }
+  });
+
+  test.it("le dessin : toutes les pastilles, ou une seule marquée d'un « ? »", () => {
+    const tout = DessinCorps.svg({ parties: CORPS });
+    assert.equal((tout.match(/class="repere /g) || []).length, CORPS.length);
+    // Chaque partie est cliquable au moins par sa pastille, et jamais annotée de furigana.
+    for (const p of CORPS) assert.ok(tout.includes(`data-partie="${p.jp}"`), p.jp);
+    assert.ok(tout.includes("data-sans-furigana"));
+    const une = DessinCorps.svg({ parties: CORPS, pastilles: ["鼻"], marque: "鼻" });
+    assert.equal((une.match(/class="repere /g) || []).length, 1);
+    assert.ok(une.includes(">?</text>"));
+    // Après la réponse, la pastille affiche le mot.
+    const apres = DessinCorps.svg({ parties: CORPS, pastilles: ["鼻"], marque: "鼻", etats: { "鼻": "bon" } });
+    assert.ok(apres.includes(">鼻</text>") && apres.includes("repere bon"));
   });
 });

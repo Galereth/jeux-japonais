@@ -14,7 +14,8 @@
     interrogatifs: "interrogatifs-stats",
     description: "description-stats",
     personne: "personne-stats",
-    demonstratifs: "demonstratifs-stats"
+    demonstratifs: "demonstratifs-stats",
+    corps: "corps-stats"
   };
   const stats = Object.fromEntries(Object.entries(STOCKS).map(([s, cle]) => [s, Commun.lire(cle, {})]));
 
@@ -24,6 +25,7 @@
     { id: "kanji", nom: "Kanji", emoji: "漢字" },
     { id: "compteurs", nom: "Compteurs", emoji: "何匹" },
     { id: "famille", nom: "Famille", emoji: "家族" },
+    { id: "corps", nom: "Le corps humain", emoji: "体" },
     { id: "adjectifs", nom: "Adjectifs", emoji: "形容詞" },
     { id: "liaisons", nom: "Relier deux adjectifs", emoji: "くて・で" },
     { id: "demonstratifs", nom: "これ・それ・あれ", emoji: "これ" },
@@ -211,6 +213,26 @@
     })));
   }
 
+  // Le corps humain (cours 15) : la partie est montrée sur le personnage, on choisit son nom.
+  // Mêmes statistiques que le jeu (mode « nommer »).
+  function elementsCorps() {
+    const parties = window.CORPS;
+    return parties.map(p => ({
+      sujet: "corps", cle: `nommer:${p.jp}`,
+      fabriquer: () => {
+        const pieges = Logique.choisirDistracteurs(p, melanger(parties), x => x.jp, 3);
+        return {
+          consigne: "Comment s'appelle la partie montrée par le « ? » ?",
+          texte: "", jp: true,
+          illustration: DessinCorps.svg({ parties, pastilles: [p.jp], marque: p.jp }),
+          choix: melanger([p, ...pieges]).map(x => ({ texte: x.jp, juste: x === p, jp: true })),
+          info: `<div class="jp">${p.jp}</div><div class="jp lect">${p.kana}</div><div>${p.fr}</div><div class="jp">${p.ex[0]}</div><div>${p.ex[2]}</div>`,
+          son: p.kana, resume: [p.jp, `${p.kana} — ${p.fr}`]
+        };
+      }
+    }));
+  }
+
   // これ / それ / あれ (cours 6) : la scène est décrite en mots. Mêmes catégories et statistiques que le jeu.
   function elementsDemonstratifs() {
     const { objets, personnages, proprietaires, series } = window.DEMONSTRATIFS;
@@ -371,7 +393,7 @@
     })));
   }
 
-  const FABRIQUES = { vocab: elementsVocab, kana: elementsKana, kanji: elementsKanji, compteurs: elementsCompteurs, famille: elementsFamille, adjectifs: () => [...elementsAdjectifs(), ...elementsAmari(), ...elementsNom()], liaisons: elementsLiaisons, interrogatifs: elementsInterrogatifs, demonstratifs: elementsDemonstratifs, description: () => elementsDescription("description"), personne: () => elementsDescription("personne") };
+  const FABRIQUES = { vocab: elementsVocab, kana: elementsKana, kanji: elementsKanji, compteurs: elementsCompteurs, famille: elementsFamille, corps: elementsCorps, adjectifs: () => [...elementsAdjectifs(), ...elementsAmari(), ...elementsNom()], liaisons: elementsLiaisons, interrogatifs: elementsInterrogatifs, demonstratifs: elementsDemonstratifs, description: () => elementsDescription("description"), personne: () => elementsDescription("personne") };
   const elements = Object.fromEntries(SUJETS.map(s => [s.id, FABRIQUES[s.id]()]));
 
   // --- Bilan ---
@@ -448,6 +470,8 @@
     $("consigne").textContent = q.consigne;
     $("question").toggleAttribute("data-sans-furigana", !!q.sansFurigana);
     $("question").textContent = q.texte;
+    $("illustration").innerHTML = q.illustration || "";
+    $("illustration").classList.toggle("cache", !q.illustration);
     $("question").className = "kana-question" + (q.jp ? " jp" : "") + (q.grand ? "" : q.petit ? " petit" : " moyen");
 
     const zone = $("reponses");
