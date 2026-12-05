@@ -416,9 +416,15 @@ test("adjectifs : あまり, avec un message adapté à chaque erreur", async ({
   await expect(page.locator("#info")).toContainText("toujours avec le négatif");
   await page.getByRole("button", { name: "Suivant" }).click();
 
-  // 2e question : あまり + affirmatif (finit par « いです。 » ou « です。 » sans négation).
-  const affirmatif = page.locator(".reponse").filter({ hasText: "あまり" }).filter({ hasNotText: /ない|ありません/ });
-  await affirmatif.click();
+  // 2e question : あまり + affirmatif, calculé exactement (un filtre sur « ない » échouait avec つまらない).
+  const affirmatifTexte = await page.evaluate(() => {
+    const fr = document.getElementById("question").textContent;
+    const jp = document.querySelector("#traduction .jp").textContent;
+    for (const l of window.ADJECTIFS) for (const s of l.sujets) for (const a of l.adjectifs) {
+      if (a.jp === jp && fr.includes(`${s.fr} n'est pas tellement`)) return `${s.jp}はあまり${Logique.affirmatifAdjectif(a)}。`;
+    }
+  });
+  await page.locator(".reponse").filter({ hasText: new RegExp(`^\\d?${affirmatifTexte}$`) }).click();
   await expect(page.locator("#retour")).toContainText("toujours avec la forme négative");
   await page.getByRole("button", { name: "Suivant" }).click();
 
@@ -555,4 +561,32 @@ test("décrire une ville : la bonne phrase parmi 4", async ({ page }) => {
     await page.getByRole("button", { name: "Suivant" }).click();
   }
   await expect(page.locator("#ecran-resultat")).toBeVisible();
+});
+
+test("décrire une personne : construire la phrase", async ({ page }) => {
+  await page.goto("/jeux/description/");
+  await page.locator("input[name=quoi][value=personnes]").check();
+  await page.getByText("5 phrases").click();
+  await page.getByRole("button", { name: "Commencer" }).click();
+  for (let i = 0; i < 5; i++) {
+    await expect(page.locator("#paire .carte-nom")).toContainText("人");
+    const reponse = await page.evaluate(() => {
+      const L3 = window.ADJECTIFS.find(l => l.lecon === 3);
+      const sujet = document.querySelector("#paire .sujet-adj").textContent.replace(/は$/, "");
+      const p = L3.personnes.find(x => x.jp === sujet);
+      const [ja, jb] = [...document.querySelectorAll("#paire .carte-adj:not(.carte-nom) .jp")].map(e => e.textContent);
+      const tous = window.ADJECTIFS.flatMap(l => l.adjectifs);
+      const a = tous.find(x => x.jp === ja), b = tous.find(x => x.jp === jb);
+      const cible = document.getElementById("cible").textContent;
+      const s = cible.includes("pas très") ? "ga-amari" : cible.includes("mais") ? "ga-nom" : "te-nom";
+      return Logique.morceauxDescription(p, window.INTERROGATIFS.noms.hito, a, b, s).reponse;
+    });
+    for (const morceau of reponse) {
+      await page.locator(".tuile-mot:not([disabled])").filter({ hasText: new RegExp(`^${morceau}$`) }).first().click();
+    }
+    await page.getByRole("button", { name: "Valider" }).click();
+    await expect(page.locator("#retour")).toContainText("✓");
+    await page.getByRole("button", { name: "Suivant" }).click();
+  }
+  await expect(page.locator("#score")).toHaveText("5 / 5");
 });

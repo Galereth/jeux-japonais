@@ -37,6 +37,7 @@
       l.adjectifs.forEach(ajouterAdjectif);
       for (const s of l.sujets || []) ajouter(s.jp, s.kana);
       for (const n of l.noms || []) ajouter(n.jp, n.kana);
+      for (const x of l.personnes || []) ajouter(x.jp, x.kana);
     }
     for (const m of win.FAMILLE || []) { ajouter(m.moi.jp, m.moi.kana); ajouter(m.vous.jp, m.vous.kana); }
     for (const c of win.COMPTEURS || []) {

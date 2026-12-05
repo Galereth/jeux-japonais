@@ -327,3 +327,19 @@ test.describe("どう / どんな", () => {
     for (const x of ["日本", "京都", "タイ", "田中さん"]) assert.ok(jp.includes(x), x);
   });
 });
+
+test.describe("Adjectifs : personnes à décrire (leçon 3)", () => {
+  const { ADJECTIFS } = chargerDonnees("data/adjectifs.js");
+  test.it("les personnes ont écriture, lecture, traduction et genre", () => {
+    const L3 = ADJECTIFS.find(l => l.lecon === 3);
+    assert.ok(L3.personnes.length >= 4);
+    for (const p of L3.personnes) {
+      assert.ok(p.jp && p.kana && p.fr, JSON.stringify(p));
+      assert.ok(["m", "f"].includes(p.genre), p.jp);
+      assert.match(p.kana, HIRAGANA, p.jp);
+    }
+  });
+  test.it("les adjectifs « personne » de la leçon 2 ont une connotation", () => {
+    for (const a of ADJECTIFS.find(l => l.lecon === 2).adjectifs.filter(x => x.personne)) assert.ok(a.conno, a.jp);
+  });
+});

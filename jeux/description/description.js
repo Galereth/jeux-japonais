@@ -5,10 +5,17 @@
   // Adjectifs de la leçon 2 qui décrivent bien une ville ou un pays.
   // (いい et 興味深い donnent des phrases bizarres : « pas très bon », « pas très très intéressant ».)
   const EXCLUS = ["いい", "興味深い"];
-  const ADJECTIFS = window.ADJECTIFS.find(l => l.lecon === 2).adjectifs
-    .filter(a => a.conno && !a.sansNom && !EXCLUS.includes(a.jp));
-  const LIEUX = THEMES.filter(t => t.lecon === 2);
-  const PAIRES = Logique.pairesAdjectifs(ADJECTIFS, CONTRAIRES);
+  const L2 = window.ADJECTIFS.find(l => l.lecon === 2), L3 = window.ADJECTIFS.find(l => l.lecon === 3);
+  const utilisable = a => a.conno && !a.sansNom && !EXCLUS.includes(a.jp);
+  // Deux « domaines » : les villes et pays (leçon 2, nom 町 ou 国), les personnes (leçon 3, nom 人).
+  // Pour les personnes : adjectifs de la leçon 3, plus ceux de la leçon 2 qui conviennent pour quelqu'un.
+  // (ハンサム est écarté : il ne se dit que des hommes.)
+  const DOMAINES = {
+    lieux: { sujets: THEMES.filter(t => t.lecon === 2), nom: t => NOMS[t.nom],
+      paires: Logique.pairesAdjectifs(L2.adjectifs.filter(utilisable), CONTRAIRES) },
+    personnes: { sujets: L3.personnes, nom: () => NOMS.hito,
+      paires: Logique.pairesAdjectifs([...L3.adjectifs.filter(a => utilisable(a) && a.jp !== "ハンサム"), ...L2.adjectifs.filter(a => utilisable(a) && a.personne)], CONTRAIRES) }
+  };
   const NOMS_STRUCTURES = { "te-nom": "① くて / で + nom", "ga-nom": "② nom + ですが", "ga-amari": "③ ですが、あまり" };
 
   const stats = Commun.lire("description-stats", {});
@@ -25,16 +32,17 @@
   const badge = a => `<span class="conno ${a.conno === "+" ? "plus" : "moins"}">${a.conno === "+" ? "+" : "−"}</span>`;
 
   // --- Questions ---
-  function creerQuestion(mode, structure) {
-    const [a, b] = hasard(PAIRES.filter(([x, y]) => Logique.structureValide(structure, x, y)));
-    const theme = hasard(LIEUX);
-    return { mode, structure, a, b, theme, nom: NOMS[theme.nom], cle: `${mode}:${structure}` };
+  function creerQuestion(mode, structure, domaine) {
+    const d = DOMAINES[domaine];
+    const [a, b] = hasard(d.paires.filter(([x, y]) => Logique.structureValide(structure, x, y)));
+    const theme = hasard(d.sujets);
+    return { mode, structure, domaine, a, b, theme, nom: d.nom(theme), cle: `${mode}:${structure}` };
   }
 
-  function creerQuestions(mode, structures, nombre) {
+  function creerQuestions(mode, structures, nombre, domaines) {
     const modes = mode === "melange" ? ["construire", "phrase"] : [mode];
     const candidats = [];
-    for (const m of modes) for (const s of structures) for (let k = 0; k < 10; k++) candidats.push(creerQuestion(m, s));
+    for (const m of modes) for (const s of structures) for (const dom of domaines) for (let k = 0; k < 10; k++) candidats.push(creerQuestion(m, s, dom));
     const tries = Logique.trierParDifficulte(Commun.melanger(candidats), q => stats[q.cle], Math.random, 0.5);
     return Commun.melanger(Logique.completer(tries, nombre, Commun.melanger(candidats)));
   }
@@ -46,7 +54,9 @@
     const mode = document.querySelector("input[name=mode]:checked").value;
     const nombre = Number(document.querySelector("input[name=nombre]:checked").value);
     opts = { audio: $("opt-audio").checked };
-    questions = imposees ? Commun.melanger(imposees) : creerQuestions(mode, structuresChoisies(), nombre);
+    const quoi = document.querySelector("input[name=quoi]:checked").value;
+    const domaines = quoi === "tout" ? ["lieux", "personnes"] : [quoi];
+    questions = imposees ? Commun.melanger(imposees) : creerQuestions(mode, structuresChoisies(), nombre, domaines);
     index = 0; bonnes = 0; serie = 0; erreurs = [];
     afficher("jeu");
     poserQuestion();

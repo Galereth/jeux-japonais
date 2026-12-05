@@ -661,6 +661,13 @@ test.describe("furigana", () => {
       phrases.push(L.questionDou(t), L.questionDonna(t, nom), ...L.questionsFausses(t, nom));
     }
     for (const m of win.FAMILLE) phrases.push(`私は${m.moi.jp}がいます。`, `田中さんは${m.vous.jp}がいますか。`);
+    // Décrire une personne
+    const hito = win.INTERROGATIFS.noms.hito;
+    const L3 = win.ADJECTIFS.find(l => l.lecon === 3);
+    const adjsPersonnes = [...L3.adjectifs, ...win.ADJECTIFS.find(l => l.lecon === 2).adjectifs.filter(a => a.personne)].filter(a => a.conno && !a.sansNom);
+    for (const p of L3.personnes) for (const [a, b] of L.pairesAdjectifs(adjsPersonnes, win.ADJECTIFS_CONTRAIRES)) {
+      for (const st of ["te-nom", "ga-nom", "ga-amari"]) if (L.structureValide(st, a, b)) phrases.push(L.descriptionVille(p, hito, a, b, st), ...L.piegesDescription(p, hito, a, b, st));
+    }
     for (const c of win.COMPTEURS) for (const x of c.choses) for (let n = 1; n <= 10; n++) phrases.push(`${x.jp}が${win.CHIFFRES[n - 1][0]}${c.k}います。`);
     const manques = [...new Set(phrases.filter(p => oublis(p).length))];
     assert.deepEqual(manques.slice(0, 10), []);
@@ -728,5 +735,42 @@ test.describe("décrire une ville", () => {
     assert.equal(L.feminin("ennuyeux"), "ennuyeuse");
     assert.equal(L.feminin("beau"), "belle");
     assert.equal(L.feminin("calme"), "calme");
+  });
+});
+
+test.describe("décrire une personne", () => {
+  const { ADJECTIFS, ADJECTIFS_CONTRAIRES } = chargerDonnees("data/adjectifs.js");
+  const { INTERROGATIFS } = chargerDonnees("data/interrogatifs.js");
+  const L2 = ADJECTIFS.find(l => l.lecon === 2), L3 = ADJECTIFS.find(l => l.lecon === 3);
+  const hito = INTERROGATIFS.noms.hito;
+  const adj = jp => [...L2.adjectifs, ...L3.adjectifs].find(a => a.jp === jp);
+  const personne = jp => L3.personnes.find(p => p.jp === jp);
+  const adjs = [...L3.adjectifs.filter(a => a.conno && !a.sansNom && a.jp !== "ハンサム"), ...L2.adjectifs.filter(a => a.conno && a.personne && a.jp !== "いい")];
+  const paires = L.pairesAdjectifs(adjs, ADJECTIFS_CONTRAIRES);
+
+  test.it("reproduit les exemples de l'idée (leçon 3)", () => {
+    assert.equal(L.descriptionVille(personne("田中さん"), hito, adj("優しい"), adj("明るい"), "te-nom"), "田中さんは優しくて、明るい人です。");
+    assert.equal(L.descriptionVille(personne("私の兄"), hito, adj("真面目"), adj("元気"), "ga-amari"), "私の兄は真面目な人ですが、あまり元気じゃありません。");
+    assert.equal(L.descriptionVille(personne("私の兄"), hito, adj("真面目"), adj("つまらない"), "ga-nom"), "私の兄は真面目な人ですが、つまらないです。");
+  });
+
+  test.it("les trois structures sont possibles avec des personnes", () => {
+    for (const s of ["te-nom", "ga-nom", "ga-amari"]) assert.ok(paires.some(([a, b]) => L.structureValide(s, a, b)), s);
+  });
+
+  test.it("toutes les combinaisons sont constructibles et ont 3 pièges", () => {
+    for (const p of L3.personnes) for (const [a, b] of paires) for (const s of ["te-nom", "ga-nom", "ga-amari"]) {
+      if (!L.structureValide(s, a, b)) continue;
+      const { reponse, tuiles } = L.morceauxDescription(p, hito, a, b, s);
+      assert.ok(constructible(reponse, tuiles), `${p.jp} ${a.jp}/${b.jp} ${s}`);
+      const pieges = L.piegesDescription(p, hito, a, b, s);
+      assert.ok(pieges.length >= 3 && !pieges.includes(L.descriptionVille(p, hito, a, b, s)), `${a.jp}/${b.jp} ${s}`);
+    }
+  });
+
+  test.it("accorde la traduction avec la personne (il / elle)", () => {
+    assert.equal(L.francaisDescription(personne("私の母"), hito, adj("真面目"), adj("煩い"), "ga-nom"), "Ma mère est une personne sérieuse, mais elle est bruyante.");
+    assert.equal(L.francaisDescription(personne("田中さん"), hito, adj("親切"), adj("面白い"), "ga-amari"), "M. Tanaka est une personne gentille, mais il n'est pas très intéressant.");
+    assert.equal(L.francaisDescription(personne("私の姉"), hito, adj("優しい"), adj("明るい"), "te-nom"), "Ma grande sœur est gentille et c'est une personne gaie.");
   });
 });

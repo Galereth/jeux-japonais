@@ -43,7 +43,8 @@ Pour ranger un nouveau jeu, il suffit de mettre `data-dossier="…"` sur sa cart
 - **どう ou どんな ?** (`jeux/interrogatifs/`) : cours 12. どう pour une opinion (日本はどうですか。), どんな + nom pour
   « quel genre de… » (京都はどんな町ですか。). Choisir la bonne question, puis la bonne réponse
   (deux adjectifs reliés pour どう, adjectif devant le nom pour どんな).
-- **Décrire une ville** (`jeux/description/`) : cours 9 à 12, tout combiné en une phrase. Trois structures :
+- **Décrire une ville ou une personne** (`jeux/description/`) : cours 9 à 12 (villes et pays) et leçon 3 (personnes :
+  田中さんは優しくて、明るい人です。), tout combiné en une phrase. Trois structures :
   奈良は静かで、小さい町です。 / パリは有名な町ですが、汚いです。 / パリは有名な町ですが、あまりきれいじゃありません。
   À construire avec des étiquettes ou à choisir parmi 4, avec les étapes du raisonnement après la réponse.
 - **Memory** (`jeux/memory/`) : retrouver les paires — mot japonais ↔ français, mot en kanji ↔ lecture en kana,

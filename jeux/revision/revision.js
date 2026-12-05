@@ -25,7 +25,7 @@
     { id: "adjectifs", nom: "Adjectifs", emoji: "形容詞" },
     { id: "liaisons", nom: "Relier deux adjectifs", emoji: "くて・で" },
     { id: "interrogatifs", nom: "どう ou どんな", emoji: "どう" },
-    { id: "description", nom: "Décrire une ville", emoji: "町" }
+    { id: "description", nom: "Décrire une ville ou une personne", emoji: "町" }
   ];
 
   const reglages = Commun.lire("revision-reglages", { sujets: SUJETS.map(s => s.id) });
@@ -255,15 +255,21 @@
   // Décrire une ville (cours 9 à 12) : une question par structure, mêmes statistiques que le jeu (mode « phrase »).
   function elementsDescription() {
     const { themes, noms } = window.INTERROGATIFS;
-    const adjs = window.ADJECTIFS.find(l => l.lecon === 2).adjectifs.filter(a => a.conno && !a.sansNom && !["いい", "興味深い"].includes(a.jp));
-    const paires = Logique.pairesAdjectifs(adjs, window.ADJECTIFS_CONTRAIRES || []);
-    const lieux = themes.filter(t => t.lecon === 2);
+    const L2 = window.ADJECTIFS.find(l => l.lecon === 2), L3 = window.ADJECTIFS.find(l => l.lecon === 3);
+    const ok = a => a.conno && !a.sansNom && !["いい", "興味深い"].includes(a.jp);
+    const contraires = window.ADJECTIFS_CONTRAIRES || [];
+    const domaines = [
+      { sujets: themes.filter(t => t.lecon === 2), nom: t => noms[t.nom], paires: Logique.pairesAdjectifs(L2.adjectifs.filter(ok), contraires) },
+      { sujets: L3.personnes, nom: () => noms.hito,
+        paires: Logique.pairesAdjectifs([...L3.adjectifs.filter(a => ok(a) && a.jp !== "ハンサム"), ...L2.adjectifs.filter(a => ok(a) && a.personne)], contraires) }
+    ];
     const auHasard = t => t[Math.floor(Math.random() * t.length)];
     return ["te-nom", "ga-nom", "ga-amari"].map(structure => ({
       sujet: "description", cle: `phrase:${structure}`,
       fabriquer: () => {
-        const [a, b] = auHasard(paires.filter(([x, y]) => Logique.structureValide(structure, x, y)));
-        const t = auHasard(lieux), nom = noms[t.nom];
+        const d = auHasard(domaines);
+        const [a, b] = auHasard(d.paires.filter(([x, y]) => Logique.structureValide(structure, x, y)));
+        const t = auHasard(d.sujets), nom = d.nom(t);
         const bonne = Logique.descriptionVille(t, nom, a, b, structure);
         const fr = Logique.francaisDescription(t, nom, a, b, structure);
         const pieges = Logique.choisirDistracteurs(bonne, melanger(Logique.piegesDescription(t, nom, a, b, structure)), x => x, 3);

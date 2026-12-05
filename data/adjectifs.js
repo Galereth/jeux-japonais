@@ -2,6 +2,7 @@
 // type : "i" (adjectif en い) ou "na" (adjectif en な). piege : finit par い mais c'est un adjectif en な (⚠ du cours 9).
 // conno : connotation "+" (qualité) ou "-" (défaut), pour relier deux adjectifs (cours 12). Absente = neutre, pas utilisé pour les liaisons.
 // sujets : de qui ou de quoi on parle dans les phrases de la leçon.
+// personne : adjectif de la leçon 2 qui convient aussi pour décrire quelqu'un (jeu « Décrire »).
 // frNom : traduction devant un nom (« un bon quartier »). sansNom : pas d'exercice « devant un nom » (« quelqu'un de long »).
 window.ADJECTIFS = [
   {
@@ -28,14 +29,14 @@ window.ADJECTIFS = [
       { jp: "寒い", kana: "さむい", fr: "froid", type: "i" },
       { jp: "いい", kana: "いい", fr: "bien", conno: "+", frNom: "bon", type: "i", exception: { jp: "よくないです", kana: "よくないです" }, te: { jp: "よくて", kana: "よくて" } },
       { jp: "汚い", kana: "きたない", fr: "sale", conno: "-", type: "i" },
-      { jp: "煩い", kana: "うるさい", fr: "bruyant", conno: "-", type: "i" },
+      { jp: "煩い", kana: "うるさい", fr: "bruyant", conno: "-", personne: true, type: "i" },
       { jp: "広い", kana: "ひろい", fr: "vaste, spacieux", conno: "+", type: "i" },
       { jp: "狭い", kana: "せまい", fr: "étroit", conno: "-", type: "i" },
       { jp: "新しい", kana: "あたらしい", fr: "nouveau, neuf", type: "i" },
       { jp: "古い", kana: "ふるい", fr: "vieux, ancien", type: "i" },
-      { jp: "かわいい", kana: "かわいい", fr: "mignon", conno: "+", type: "i" },
-      { jp: "面白い", kana: "おもしろい", fr: "intéressant, rigolo", conno: "+", type: "i" },
-      { jp: "つまらない", kana: "つまらない", fr: "ennuyeux, sans intérêt", conno: "-", type: "i" },
+      { jp: "かわいい", kana: "かわいい", fr: "mignon", conno: "+", personne: true, type: "i" },
+      { jp: "面白い", kana: "おもしろい", fr: "intéressant, rigolo", conno: "+", personne: true, type: "i" },
+      { jp: "つまらない", kana: "つまらない", fr: "ennuyeux, sans intérêt", conno: "-", personne: true, type: "i" },
       { jp: "興味深い", kana: "きょうみぶかい", fr: "très intéressant", conno: "+", type: "i" },
       { jp: "すばらしい", kana: "すばらしい", fr: "magnifique", conno: "+", type: "i" },
       { jp: "珍しい", kana: "めずらしい", fr: "rare, insolite", frNom: "insolite", type: "i" },
@@ -43,18 +44,24 @@ window.ADJECTIFS = [
       { jp: "にぎやか", kana: "にぎやか", fr: "animé", conno: "+", type: "na" },
       { jp: "安全", kana: "あんぜん", fr: "sûr", conno: "+", type: "na" },
       { jp: "危険", kana: "きけん", fr: "dangereux", conno: "-", type: "na" },
-      { jp: "有名", kana: "ゆうめい", fr: "célèbre", conno: "+", type: "na", piege: true },
-      { jp: "きれい", kana: "きれい", fr: "beau, propre", conno: "+", type: "na", piege: true },
-      { jp: "すてき", kana: "すてき", fr: "ravissant", conno: "+", type: "na" },
-      { jp: "おしゃれ", kana: "おしゃれ", fr: "élégant, chic", conno: "+", type: "na" },
+      { jp: "有名", kana: "ゆうめい", fr: "célèbre", conno: "+", personne: true, type: "na", piege: true },
+      { jp: "きれい", kana: "きれい", fr: "beau, propre", conno: "+", personne: true, type: "na", piege: true },
+      { jp: "すてき", kana: "すてき", fr: "ravissant", conno: "+", personne: true, type: "na" },
+      { jp: "おしゃれ", kana: "おしゃれ", fr: "élégant, chic", conno: "+", personne: true, type: "na" },
       { jp: "たいくつ", kana: "たいくつ", fr: "ennuyeux, monotone", conno: "-", type: "na" },
-      { jp: "へいぼん", kana: "へいぼん", fr: "banal", conno: "-", type: "na" },
+      { jp: "へいぼん", kana: "へいぼん", fr: "banal", conno: "-", personne: true, type: "na" },
       { jp: "便利", kana: "べんり", fr: "pratique", conno: "+", type: "na" }
     ]
   },
   {
     lecon: 3, nom: "Leçon 3 — Décrire quelqu'un",
     noms: [{ jp: "人", kana: "ひと", fr: "quelqu'un" }],
+    // Personnes à décrire (jeu « Décrire ») : genre pour accorder la traduction.
+    personnes: [
+      { jp: "田中さん", kana: "たなかさん", fr: "M. Tanaka", genre: "m" }, { jp: "先生", kana: "せんせい", fr: "le professeur", genre: "m" },
+      { jp: "私の兄", kana: "わたしのあに", fr: "mon grand frère", genre: "m" }, { jp: "私の姉", kana: "わたしのあね", fr: "ma grande sœur", genre: "f" },
+      { jp: "私の父", kana: "わたしのちち", fr: "mon père", genre: "m" }, { jp: "私の母", kana: "わたしのはは", fr: "ma mère", genre: "f" }
+    ],
     sujets: [
       { jp: "田中さん", kana: "たなかさん", fr: "M. Tanaka" }, { jp: "私の兄", kana: "わたしのあに", fr: "Mon grand frère" },
       { jp: "私の父", kana: "わたしのちち", fr: "Mon père" }, { jp: "先生", kana: "せんせい", fr: "Le professeur" }
