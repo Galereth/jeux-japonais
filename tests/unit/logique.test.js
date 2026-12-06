@@ -1028,3 +1028,73 @@ test.describe("Dialogue どう / どんな", () => {
     assert.deepEqual([...cles].sort(), ["question:donna", "question:dou", "reponse:donna", "reponse:dou"]);
   });
 });
+
+test.describe("Les nombres", () => {
+  test.it("les lectures du cours 5 (exercices et tableaux)", () => {
+    const attendu = {
+      11: "じゅういち", 23: "にじゅうさん", 95: "きゅうじゅうご", 46: "よんじゅうろく", 52: "ごじゅうに",
+      39: "さんじゅうきゅう", 81: "はちじゅういち", 67: "ろくじゅうなな",
+      100: "ひゃく", 300: "さんびゃく", 600: "ろっぴゃく", 800: "はっぴゃく", 400: "よんひゃく",
+      1000: "せん", 3000: "さんぜん", 8000: "はっせん", 4000: "よんせん", 6000: "ろくせん",
+      10000: "いちまん", 80000: "はちまん", 110000: "じゅういちまん", 190000: "じゅうきゅうまん",
+      100000: "じゅうまん", 1000000: "ひゃくまん", 3000000: "さんびゃくまん", 6000000: "ろっぴゃくまん", 8000000: "はっぴゃくまん"
+    };
+    for (const [n, kana] of Object.entries(attendu)) assert.equal(L.lectureNombre(Number(n)), kana, n);
+  });
+
+  test.it("l'écriture en kanji des exercices du cours 5", () => {
+    const attendu = {
+      15: "十五", 34: "三十四", 86: "八十六", 51: "五十一", 197: "百九十七", 653: "六百五十三",
+      7800: "七千八百", 320: "三百二十", 29405: "二万九千四百五", 63199: "六万三千百九十九",
+      178000: "十七万八千", 553010: "五十五万三千十", 10000: "一万", 1000000: "百万", 1100: "千百"
+    };
+    for (const [n, k] of Object.entries(attendu)) assert.equal(L.kanjiNombre(Number(n)), k, n);
+    assert.equal(L.lectureNombre(178000), "じゅうななまんはっせん");
+    assert.equal(L.lectureNombre(553010), "ごじゅうごまんさんぜんじゅう");
+  });
+
+  test.it("découpage et parties irrégulières", () => {
+    const p = L.partiesNombre(7800);
+    assert.deepEqual(p.map(x => [x.valeur, x.kanji, x.kana, x.irreguliere]), [[7000, "七千", "ななせん", false], [800, "八百", "はっぴゃく", true]]);
+    const q = L.partiesNombre(178000);
+    assert.deepEqual(q.map(x => [x.valeur, x.kanji, x.kana]), [[170000, "十七万", "じゅうななまん"], [8000, "八千", "はっせん"]]);
+    assert.equal(L.ecrireNombre(178000), "178 000");
+    assert.equal(L.ecrireNombre(7800), "7 800");
+    assert.equal(L.ecrireNombre(95), "95");
+  });
+
+  test.it("les pièges : la lecture « régulière » d'abord, et toujours 3 pièges différents et faux", () => {
+    assert.equal(L.piegesLectureNombre(8000)[0], "はちせん");
+    assert.equal(L.piegesLectureNombre(1000)[0], "いちせん");
+    assert.equal(L.piegesLectureNombre(300)[0], "さんひゃく");
+    assert.equal(L.piegesKanjiNombre(197)[0], "一百九十七");
+    assert.ok(L.piegesKanjiNombre(45).includes("四五"));
+    const rand = hasardFixe(21);
+    for (let i = 0; i < 400; i++) {
+      const n = L.tirerNombre(["dizaines", "milliers", "man"][i % 3], rand);
+      for (const [bonne, pieges] of [
+        [L.lectureNombre(n), L.piegesLectureNombre(n)],
+        [L.kanjiNombre(n), L.piegesKanjiNombre(n)],
+        [n, L.piegesValeurNombre(n)]
+      ]) {
+        assert.equal(pieges.length, 3, `${n} ${pieges}`);
+        assert.equal(new Set([bonne, ...pieges]).size, 4, `${n} ${pieges}`);
+      }
+      // Chaque piège de lecture est la lecture « régulière » fautive ou celle d'un nombre voisin
+      // (jamais une autre lecture possible du même nombre, comme しじゅう).
+      const permis = new Set([L.lectureNombre(n, true), ...L.nombresVoisins(n).map(x => L.lectureNombre(x))]);
+      for (const x of L.piegesLectureNombre(n)) assert.ok(permis.has(x), `${n} ${x}`);
+    }
+  });
+
+  test.it("nombres tirés : dans la bonne tranche", () => {
+    const rand = hasardFixe(2);
+    for (let i = 0; i < 500; i++) {
+      const d = L.tirerNombre("dizaines", rand), m = L.tirerNombre("milliers", rand), w = L.tirerNombre("man", rand);
+      assert.ok(d >= 1 && d < 100, d);
+      assert.ok(m >= 100 && m < 10000, m);
+      assert.ok(w >= 10000 && w < 10000000, w);
+      assert.equal(L.tailleNombre(d), "dizaines"); assert.equal(L.tailleNombre(m), "milliers"); assert.equal(L.tailleNombre(w), "man");
+    }
+  });
+});

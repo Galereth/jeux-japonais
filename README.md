@@ -27,6 +27,9 @@ Pour ranger un nouveau jeu, il suffit de mettre `data-dossier="…"` sur sa cart
   Modes : kanji → sens, kanji → lecture, sens → kanji, ou un mélange. Après chaque réponse, la fiche du kanji
   (lectures kun/on, sens, mots d'exemple) s'affiche.
 
+- **Les nombres** (`jeux/nombres/`) : cours 5. Un nombre (8 000) → sa lecture (はっせん) ou ses kanji (八千),
+  et l'inverse, ou à l'oreille ; jusqu'à 100, 10 000, ou avec 万. Uniquement des choix, rien à taper.
+  Pièges : la lecture « régulière » fautive (はちせん, いちせん), 一百, le 十 oublié, une unité de travers.
 - **Compteurs** (`jeux/compteurs/`) : 人, 匹, 頭, 羽 de 1 à 10, d'après les cours 13 et 14.
   Modes : « Combien y en a-t-il ? » (des emojis à compter), « Comment ça se lit ? » (avec des pièges
   comme さんひき ou いちひき), « Quel compteur ? ». Tableau de rappel intégré, lectures irrégulières mises en avant.

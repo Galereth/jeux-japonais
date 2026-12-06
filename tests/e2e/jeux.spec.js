@@ -17,7 +17,7 @@ test.afterEach(async ({}, testInfo) => {
 test("l'accueil mène à tous les jeux, rangés par dossier, et à la révision", async ({ page }) => {
   const jeux = [
     ["Écriture", "Quiz de kana"], ["Écriture", "Quiz de kanji"],
-    ["Vocabulaire", "Flashcards"], ["Vocabulaire", "Memory"], ["Vocabulaire", "Compteurs"], ["Vocabulaire", "La famille"], ["Vocabulaire", "Le corps humain"],
+    ["Vocabulaire", "Flashcards"], ["Vocabulaire", "Memory"], ["Vocabulaire", "Compteurs"], ["Vocabulaire", "La famille"], ["Vocabulaire", "Le corps humain"], ["Vocabulaire", "Les nombres"],
     ["Grammaire", "これ・それ・あれ"], ["Grammaire", "Les adjectifs"], ["Grammaire", "Relier deux adjectifs"], ["Grammaire", "どう ou どんな"], ["Grammaire", "Dialogue どう・どんな"], ["Grammaire", "Décrire une ville"],
     ["Grammaire", "Décrire une personne"], ["Grammaire", "Décrire ma famille"]
   ];
@@ -220,7 +220,7 @@ test("révision du jour : une erreur au quiz de kana remonte dans la révision, 
   await expect(page.locator("#choix-sujets")).toContainText("1 à revoir");
 
   // Révision express : uniquement les kana, le kana raté doit être posé.
-  for (const sujet of ["Vocabulaire", "Kanji", "Compteurs", "Famille", "Adjectifs", "Relier deux adjectifs", "どう ou どんな", "Décrire une ville", "Décrire une personne", "これ・それ・あれ", "Le corps humain", "Décrire ma famille", "Dialogue どう・どんな"]) await page.locator("#choix-sujets label", { hasText: new RegExp(sujet) }).click();
+  for (const sujet of ["Vocabulaire", "Kanji", "Compteurs", "Famille", "Adjectifs", "Relier deux adjectifs", "どう ou どんな", "Décrire une ville", "Décrire une personne", "これ・それ・あれ", "Le corps humain", "Décrire ma famille", "Dialogue どう・どんな", "Les nombres"]) await page.locator("#choix-sujets label", { hasText: new RegExp(sujet) }).click();
   await page.getByText("Express").click();
   await page.getByRole("button", { name: "Commencer la révision" }).click();
 
@@ -877,6 +877,78 @@ test("révision du jour : dialogue どう・どんな y figure", async ({ page }
   await page.getByRole("button", { name: "Commencer la révision" }).click();
   for (let i = 0; i < 4; i++) {
     await expect(page.locator("#sujet")).toHaveText("Dialogue どう・どんな");
+    await page.locator(".reponse").first().click();
+    await expect(page.locator(".reponse.bon")).toHaveCount(1);
+    await page.getByRole("button", { name: "Suivant" }).click();
+  }
+  await expect(page.locator("#ecran-resultat")).toBeVisible();
+});
+
+// Les nombres : la bonne réponse se calcule à partir de ce qui est affiché (ou prononcé).
+async function reponseNombre(page) {
+  return page.evaluate(() => {
+    const affiche = document.getElementById("question").textContent;
+    const choix = [...document.querySelectorAll(".reponse span:last-child")].map(e => e.textContent);
+    const lire = t => Number(t.replace(/\s/g, ""));
+    const consigne = document.getElementById("consigne").textContent;
+    if (consigne.includes("se lit")) return Logique.lectureNombre(lire(affiche));
+    if (consigne.includes("kanji")) return Logique.kanjiNombre(lire(affiche));
+    const dit = consigne.startsWith("Écoute") ? window.__dit[window.__dit.length - 1] : affiche;
+    return choix.find(c => [Logique.kanjiNombre(lire(c)), Logique.lectureNombre(lire(c))].includes(dit));
+  });
+}
+
+test("les nombres : un peu de tout, avec 万, sans rien taper", async ({ page }) => {
+  // On note ce que la synthèse vocale prononce (pour le mode « À l'oreille »).
+  await page.addInitScript(() => {
+    window.__dit = [];
+    speechSynthesis.speak = u => window.__dit.push(u.text);
+    speechSynthesis.cancel = () => {};
+  });
+  await page.goto("/jeux/nombres/");
+  await page.getByText("Revoir la règle").click();
+  await expect(page.locator(".regles")).toContainText("はっせん");
+  await expect(page.locator("input[type=text], input:not([type])")).toHaveCount(0);
+  await page.getByText("Un peu de tout").click();
+  await page.getByText("Tout", { exact: true }).click();
+  await page.getByText("20 questions").click();
+  await page.getByRole("button", { name: "Commencer" }).click();
+  for (let i = 0; i < 20; i++) {
+    const bonne = await reponseNombre(page);
+    await page.locator(".reponse").filter({ hasText: new RegExp(`^\\d${bonne.replace(/\s/g, "\\s")}$`) }).click();
+    await expect(page.locator("#retour")).toContainText("✓");
+    await expect(page.locator("#info .decomposition li").first()).toBeVisible();
+    await page.getByRole("button", { name: "Suivant" }).click();
+  }
+  await expect(page.locator("#score")).toHaveText("20 / 20");
+});
+
+test("les nombres : la lecture régulière fautive est expliquée", async ({ page }) => {
+  await page.goto("/jeux/nombres/");
+  await page.getByRole("button", { name: "Commencer" }).click();
+  for (let i = 0; i < 10; i++) {
+    const n = await page.evaluate(() => Number(document.getElementById("question").textContent.replace(/\s/g, "")));
+    const naif = await page.evaluate(n => Logique.lectureNombre(n, true), n);
+    const bonne = await page.evaluate(n => Logique.lectureNombre(n), n);
+    if (naif !== bonne && /(さん|ろく|はち)(ひゃく|せん)/.test(naif)) {
+      await page.locator(".reponse").filter({ hasText: new RegExp(`^\\d${naif}$`) }).click();
+      await expect(page.locator("#retour")).toContainText("lectures irrégulières");
+      await expect(page.locator("#info .irregulier").first()).toBeVisible();
+      return;
+    }
+    await page.locator(".reponse").filter({ hasText: new RegExp(`^\\d${bonne}$`) }).click();
+    await page.getByRole("button", { name: "Suivant" }).click();
+  }
+});
+
+test("révision du jour : les nombres y figurent", async ({ page }) => {
+  await page.goto("/jeux/revision/");
+  for (const label of await page.locator("#choix-sujets label").all()) {
+    if (!(await label.innerText()).includes("Les nombres")) await label.click();
+  }
+  await page.getByRole("button", { name: "Commencer la révision" }).click();
+  for (let i = 0; i < 9; i++) {
+    await expect(page.locator("#sujet")).toHaveText("Les nombres");
     await page.locator(".reponse").first().click();
     await expect(page.locator(".reponse.bon")).toHaveCount(1);
     await page.getByRole("button", { name: "Suivant" }).click();

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Les nombres — Jeux de japonais</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../css/style.css?v=31">
+</head>
+<body>
+  <main class="page">
+    <header class="entete">
+      <a href="../../index.html#vocabulaire">← Vocabulaire</a>
+      <a href="#" id="lien-reglages" class="cache">Changer les réglages</a>
+    </header>
+
+    <!-- Écran 1 : réglages -->
+    <section id="ecran-reglages">
+      <h1><span class="hanko">数</span>Les nombres</h1>
+      <p class="sous-titre">Un nombre s'affiche : choisis sa lecture ou son écriture en kanji. Et l'inverse. Rien à taper.</p>
+
+      <details class="panneau rappel">
+        <summary>Revoir la règle (cours 5)</summary>
+        <div class="regles">
+          <div class="regle">
+            <h3>Lectures irrégulières</h3>
+            <p>300 <span class="jp">さんびゃく</span> · 600 <span class="jp">ろっぴゃく</span> · 800 <span class="jp">はっぴゃく</span></p>
+            <p>3 000 <span class="jp">さんぜん</span> · 8 000 <span class="jp">はっせん</span></p>
+            <p>100 <span class="jp">ひゃく</span> et 1 000 <span class="jp">せん</span>, sans いち.</p>
+          </div>
+          <div class="regle">
+            <h3>Écrire en kanji</h3>
+            <p class="jp exemple">七千八百</p>
+            <p>7 800 : on écrit chaque chiffre suivi de son rang (千, 百, 十).</p>
+            <p>Pas de 一 devant 十, 百, 千 : 百九十七 (197).</p>
+          </div>
+          <div class="regle">
+            <h3>万 : par blocs de 4 chiffres</h3>
+            <p class="jp exemple">十七万八千</p>
+            <p>178 000 = 17|8000 → 十七万 + 八千.</p>
+            <p>10 000 = <span class="jp">一万</span> (いちまん), 1 000 000 = <span class="jp">百万</span>.</p>
+          </div>
+        </div>
+      </details>
+
+      <div class="panneau">
+        <h2>Type de question</h2>
+        <div class="choix">
+          <label><input type="radio" name="mode" value="lecture" checked> Nombre → lecture</label>
+          <label><input type="radio" name="mode" value="kanji"> Nombre → kanji</label>
+          <label><input type="radio" name="mode" value="nombre"> Kanji ou lecture → nombre</label>
+          <label id="choix-oreille"><input type="radio" name="mode" value="oreille"> À l'oreille</label>
+          <label><input type="radio" name="mode" value="melange"> Un peu de tout</label>
+        </div>
+      </div>
+
+      <div class="panneau">
+        <h2>Jusqu'où ?</h2>
+        <div class="choix">
+          <label><input type="radio" name="taille" value="dizaines"> Jusqu'à 100</label>
+          <label><input type="radio" name="taille" value="milliers" checked> Jusqu'à 10 000</label>
+          <label><input type="radio" name="taille" value="man"> Avec 万 (jusqu'à 10 millions)</label>
+          <label><input type="radio" name="taille" value="tout"> Tout</label>
+        </div>
+      </div>
+
+      <div class="panneau">
+        <h2>Options</h2>
+        <div class="choix">
+          <label><input type="radio" name="nombre" value="10" checked> 10 questions</label>
+          <label><input type="radio" name="nombre" value="20"> 20 questions</label>
+        </div>
+        <div class="choix" style="margin-top:8px">
+          <label><input type="checkbox" id="opt-audio" checked> Prononcer après chaque réponse</label>
+        </div>
+      </div>
+
+      <button class="btn-principal" id="btn-commencer">Commencer</button>
+    </section>
+
+    <!-- Écran 2 : quiz -->
+    <section id="ecran-jeu" class="cache">
+      <div class="progression">
+        <span id="txt-progression">0 / 0</span>
+        <div class="barre"><div id="barre"></div></div>
+        <span id="txt-serie" title="Bonnes réponses d'affilée"></span>
+      </div>
+
+      <div class="panneau question">
+        <button class="btn-audio cache" id="btn-audio" title="Écouter">🔊</button>
+        <div class="consigne" id="consigne"></div>
+        <div class="nombre-question" id="question" data-sans-furigana></div>
+        <div class="retour" id="retour"></div>
+        <div class="phrase-exemple cache" id="info" data-sans-furigana></div>
+      </div>
+
+      <div class="reponses" id="reponses" data-sans-furigana></div>
+
+      <button class="btn-principal suivant cache" id="btn-suivant">Suivant →</button>
+      <p class="raccourcis">Clavier : touches 1 à 4 pour répondre · Entrée pour continuer</p>
+    </section>
+
+    <!-- Écran 3 : résultat -->
+    <section id="ecran-resultat" class="cache">
+      <div class="panneau resultat">
+        <h2>Quiz terminé !</h2>
+        <div class="score" id="score"></div>
+        <p id="txt-resultat"></p>
+        <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin-top:16px;">
+          <button class="btn-principal" id="btn-rejouer">Nouveau quiz</button>
+          <button class="btn-secondaire" id="btn-revoir">Revoir mes erreurs</button>
+        </div>
+        <ul class="liste-mots" id="liste-erreurs"></ul>
+      </div>
+    </section>
+  </main>
+
+  <script src="../../js/logique.js?v=31"></script>
+  <script src="../../js/commun.js?v=31"></script>
+  <script src="nombres.js?v=31"></script>
+  <script src="../../data/vocabulaire.js?v=31"></script>
+  <script src="../../data/kanji.js?v=31"></script>
+  <script src="../../js/furigana.js?v=31"></script>
+</body>
+</html>

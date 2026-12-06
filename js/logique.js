@@ -799,6 +799,119 @@
     return repliques;
   }
 
+
+  // --- Les nombres (leçon 1, cours 5) ---
+  const CHIFFRES_KANA = ["", "いち", "に", "さん", "よん", "ご", "ろく", "なな", "はち", "きゅう"];
+  const CHIFFRES_KANJI = ["", "一", "二", "三", "四", "五", "六", "七", "八", "九"];
+  // Lectures irrégulières des centaines et des milliers (cours 5).
+  const CENTAINES = { 1: "ひゃく", 3: "さんびゃく", 6: "ろっぴゃく", 8: "はっぴゃく" };
+  const MILLIERS = { 1: "せん", 3: "さんぜん", 8: "はっせん" };
+
+  // Un nombre de 1 à 9 999 découpé en parties : [{ valeur, kanji, kana, irreguliere }].
+  // naif : lecture « régulière » fautive (さんひゃく, はちせん, いちせん…) pour fabriquer les pièges.
+  function partiesBloc(n, naif = false) {
+    const parties = [];
+    const m = Math.floor(n / 1000), c = Math.floor(n / 100) % 10, d = Math.floor(n / 10) % 10, u = n % 10;
+    if (m) parties.push({ valeur: m * 1000, kanji: (m === 1 ? "" : CHIFFRES_KANJI[m]) + "千",
+      kana: naif ? CHIFFRES_KANA[m] + "せん" : (MILLIERS[m] || CHIFFRES_KANA[m] + "せん"), irreguliere: m in MILLIERS && m !== 1 });
+    if (c) parties.push({ valeur: c * 100, kanji: (c === 1 ? "" : CHIFFRES_KANJI[c]) + "百",
+      kana: naif ? CHIFFRES_KANA[c] + "ひゃく" : (CENTAINES[c] || CHIFFRES_KANA[c] + "ひゃく"), irreguliere: c in CENTAINES && c !== 1 });
+    if (d) parties.push({ valeur: d * 10, kanji: (d === 1 ? "" : CHIFFRES_KANJI[d]) + "十",
+      kana: (d === 1 && !naif ? "" : CHIFFRES_KANA[d]) + "じゅう", irreguliere: false });
+    if (u) parties.push({ valeur: u, kanji: CHIFFRES_KANJI[u], kana: CHIFFRES_KANA[u], irreguliere: false });
+    return parties;
+  }
+
+  // Les parties d'un nombre de 1 à 99 999 999 : le bloc des 万 forme une seule partie (十七万 じゅうななまん).
+  function partiesNombre(n, naif = false) {
+    const man = Math.floor(n / 10000), reste = n % 10000;
+    const parties = [];
+    if (man) {
+      const bloc = partiesBloc(man, naif);
+      parties.push({ valeur: man * 10000, kanji: bloc.map(p => p.kanji).join("") + "万",
+        kana: bloc.map(p => p.kana).join("") + "まん", irreguliere: bloc.some(p => p.irreguliere) });
+    }
+    return parties.concat(partiesBloc(reste, naif));
+  }
+
+  const lectureNombre = (n, naif = false) => partiesNombre(n, naif).map(p => p.kana).join("");
+  const kanjiNombre = n => partiesNombre(n).map(p => p.kanji).join("");
+  // 178000 → « 178 000 » (espace insécable entre les milliers).
+  const ecrireNombre = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+
+  // Taille d'un nombre, pour les statistiques : "dizaines" (< 100), "milliers" (< 10 000), "man".
+  const tailleNombre = n => n < 100 ? "dizaines" : n < 10000 ? "milliers" : "man";
+
+  // Nombre tiré au hasard, avec des zéros et les chiffres irréguliers (3, 6, 8) souvent placés
+  // aux centaines et aux milliers, comme dans les exercices du cours (7800, 178 000, 553 010).
+  function tirerNombre(taille, rand = Math.random) {
+    const entier = (a, b) => a + Math.floor(rand() * (b - a + 1));
+    const chiffre = (zero = 0.3) => rand() < zero ? 0 : rand() < 0.4 ? [3, 6, 8][entier(0, 2)] : entier(1, 9);
+    if (taille === "dizaines") return rand() < 0.2 ? entier(1, 9) * 10 : entier(11, 99);
+    if (taille === "milliers") {
+      const n = (rand() < 0.5 ? entier(1, 9) * 1000 : 0) + chiffre(0.2) * 100 + chiffre(0.4) * 10 + chiffre(0.5);
+      return n >= 100 ? n : n + chiffre(0) * 100;
+    }
+    const man = rand() < 0.5 ? entier(1, 9) : rand() < 0.5 ? entier(10, 99) : entier(100, 999);
+    const reste = rand() < 0.4 ? 0 : chiffre(0.2) * 1000 + chiffre(0.4) * 100 + chiffre(0.6) * 10 + chiffre(0.7);
+    return man * 10000 + reste;
+  }
+
+  // Nombres voisins pour les pièges : une unité de trop ou de moins (800 / 8000), un chiffre changé.
+  function nombresVoisins(n) {
+    const voisins = [n * 10, n % 10 === 0 ? n / 10 : null];
+    const chiffres = String(n).split("");
+    chiffres.forEach((c, i) => {
+      if (c === "0") return;
+      const autre = [...chiffres]; autre[i] = String((Number(c) % 9) + 1);
+      voisins.push(Number(autre.join("")));
+      // Le chiffre glissé d'un rang (360 ↔ 306).
+      if (i + 1 < chiffres.length && chiffres[i + 1] === "0" && i > 0) {
+        const glisse = [...chiffres]; glisse[i] = "0"; glisse[i + 1] = c;
+        voisins.push(Number(glisse.join("")));
+      }
+    });
+    return voisins.filter(x => x && x !== n && x < 100000000);
+  }
+
+  // 3 pièges sans doublon, pris dans l'ordre de priorité.
+  function premiersDifferents(bonne, candidats) {
+    const vus = new Set([bonne]);
+    const resultat = [];
+    for (const c of candidats) {
+      if (c === undefined || c === null || vus.has(c)) continue;
+      vus.add(c); resultat.push(c);
+      if (resultat.length === 3) break;
+    }
+    return resultat;
+  }
+
+  // Pièges pour la lecture : la lecture « régulière » (はちせん, いちせん), puis des nombres voisins.
+  // (Pas de し / しち / く : しじゅう ou しちせん se disent aussi, ce ne seraient pas de vraies erreurs.)
+  function piegesLectureNombre(n) {
+    const bonne = lectureNombre(n);
+    const candidats = [lectureNombre(n, true)];
+    candidats.push(...nombresVoisins(n).map(x => lectureNombre(x)));
+    return premiersDifferents(bonne, candidats);
+  }
+
+  // Pièges pour l'écriture en kanji : 一 devant 百 / 千 / 十, une unité de travers (八百 / 八千), un chiffre changé.
+  function piegesKanjiNombre(n) {
+    const bonne = kanjiNombre(n);
+    const candidats = [];
+    const avecUn = partiesNombre(n).map(p => /^[千百十]/.test(p.kanji) ? "一" + p.kanji : p.kanji).join("");
+    candidats.push(avecUn);
+    // Le 十 oublié (二千三百四五) quand il y a des dizaines.
+    if (Math.floor(n / 10) % 10 > 1) candidats.push(bonne.replace(/([二三四五六七八九])十([一二三四五六七八九])$/, "$1$2"));
+    candidats.push(...nombresVoisins(n).map(kanjiNombre));
+    return premiersDifferents(bonne, candidats);
+  }
+
+  // Pièges pour retrouver le nombre (en chiffres) : des nombres voisins.
+  function piegesValeurNombre(n) {
+    return premiersDifferents(n, nombresVoisins(n));
+  }
+
   const Logique = {
     melanger, difficulte, enregistrer, trierParDifficulte, completer, choisirDistracteurs,
     normaliserRomaji, romajiAccepte, lecturesKanji, lectureAPrononcer, premiereLecture,
@@ -814,7 +927,9 @@
     serieDemonstrative, serieReponse, pronomDemonstratif, adjectifDemonstratif, phraseDemonstrative,
     questionDemonstrative, groupeDemonstratif, phraseGroupeDemonstratif, piegesGroupeDemonstratif,
     genererFamille, personnesFamille, groupesFratrie, typesTrousFamille, phrasesFamille, textePhrase,
-    francaisQuestion, francaisLiee, creerDialogue
+    francaisQuestion, francaisLiee, creerDialogue,
+    partiesNombre, lectureNombre, kanjiNombre, ecrireNombre, tailleNombre, tirerNombre, nombresVoisins,
+    piegesLectureNombre, piegesKanjiNombre, piegesValeurNombre
   };
 
   if (typeof module !== "undefined" && module.exports) module.exports = Logique;

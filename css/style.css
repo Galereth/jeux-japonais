@@ -676,3 +676,21 @@ body.sans-furigana ruby.furi rt { display: none; }
   .replique .locuteur { min-width: 46px; }
 }
 .corps .repere line, .corps .repere .point { pointer-events: none; }
+
+/* --- Les nombres --- */
+.nombre-question { font-size: 3.2rem; font-weight: 700; margin: 10px 0 6px; letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+.nombre-question.jp { font-size: 2.6rem; }
+.nombre-question.long { font-size: 1.9rem; }
+.reponse.chiffres { font-size: 1.6rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nombre-complet { font-size: 1.4rem; font-weight: 700; }
+.phrase-exemple .lecture-nombre { font-size: 1.1rem; }
+.decomposition { list-style: none; padding: 0; margin: 8px auto 0; display: inline-block; text-align: left; }
+.decomposition li { padding: 2px 0; }
+.decomposition .valeur { display: inline-block; min-width: 7em; text-align: right; margin-right: 10px; color: var(--gris); font-variant-numeric: tabular-nums; }
+.decomposition .irregulier { color: var(--rouge); font-size: .85rem; font-weight: 700; }
+.astuce { margin-top: 6px; font-size: .95rem; color: var(--gris); }
+@media (max-width: 520px) {
+  .nombre-question { font-size: 2.5rem; }
+  .nombre-question.long { font-size: 1.5rem; }
+  .decomposition .valeur { min-width: 5.5em; }
+}

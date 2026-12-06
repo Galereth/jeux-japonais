@@ -17,7 +17,8 @@
     demonstratifs: "demonstratifs-stats",
     corps: "corps-stats",
     "ma-famille": "ma-famille-stats",
-    dialogue: "dialogue-stats"
+    dialogue: "dialogue-stats",
+    nombres: "nombres-stats"
   };
   const stats = Object.fromEntries(Object.entries(STOCKS).map(([s, cle]) => [s, Commun.lire(cle, {})]));
 
@@ -25,6 +26,7 @@
     { id: "vocab", nom: "Vocabulaire", emoji: "単語" },
     { id: "kana", nom: "Kana", emoji: "かな" },
     { id: "kanji", nom: "Kanji", emoji: "漢字" },
+    { id: "nombres", nom: "Les nombres", emoji: "数" },
     { id: "compteurs", nom: "Compteurs", emoji: "何匹" },
     { id: "famille", nom: "Famille", emoji: "家族" },
     { id: "corps", nom: "Le corps humain", emoji: "体" },
@@ -212,6 +214,27 @@
           choix: melanger([bonne, affirmatif, sansAmari, melanger(autres)[0]]).map(t => ({ texte: t, juste: t === bonne, jp: true })),
           info: `<div class="jp">${bonne}</div><div class="jp lect">${Logique.phraseAmari(s, a, "kana")}</div><div>あまり s'emploie toujours avec le négatif.</div>`,
           son: Logique.phraseAmari(s, a, "kana"), resume: [bonne, `${s.fr} n'est pas tellement ${sens(a)}.`]
+        };
+      }
+    })));
+  }
+
+  // Les nombres (cours 5) : lecture, kanji, ou retrouver le nombre. Mêmes catégories que le jeu.
+  function elementsNombres() {
+    return ["lecture", "kanji", "nombre"].flatMap(mode => ["dizaines", "milliers", "man"].map(taille => ({
+      sujet: "nombres", cle: `${mode}:${taille}`,
+      fabriquer: () => {
+        const n = Logique.tirerNombre(taille), ecrit = Logique.ecrireNombre(n);
+        const kanji = Logique.kanjiNombre(n), kana = Logique.lectureNombre(n);
+        let consigne, texte, bonne, pieges, jp = true;
+        if (mode === "lecture") { consigne = "Comment se lit ce nombre ?"; texte = ecrit; bonne = kana; pieges = Logique.piegesLectureNombre(n); }
+        else if (mode === "kanji") { consigne = "Comment s'écrit ce nombre en kanji ?"; texte = ecrit; bonne = kanji; pieges = Logique.piegesKanjiNombre(n); }
+        else { consigne = "Quel est ce nombre ?"; texte = Math.random() < 0.5 ? kanji : kana; bonne = ecrit; pieges = Logique.piegesValeurNombre(n).map(Logique.ecrireNombre); jp = false; }
+        return {
+          consigne, texte, jp: true, petit: texte.length > 6,
+          choix: melanger([bonne, ...pieges]).map(x => ({ texte: x, juste: x === bonne, jp })),
+          info: `<div>${ecrit} = <span class="jp">${kanji}</span></div><div class="jp lect">${kana}</div>`,
+          son: kana, resume: [ecrit, `${kanji} · ${kana}`]
         };
       }
     })));
@@ -451,7 +474,7 @@
     })));
   }
 
-  const FABRIQUES = { vocab: elementsVocab, kana: elementsKana, kanji: elementsKanji, compteurs: elementsCompteurs, famille: elementsFamille, corps: elementsCorps, adjectifs: () => [...elementsAdjectifs(), ...elementsAmari(), ...elementsNom()], liaisons: elementsLiaisons, interrogatifs: elementsInterrogatifs, demonstratifs: elementsDemonstratifs, description: () => elementsDescription("description"), personne: () => elementsDescription("personne"), "ma-famille": elementsMaFamille, dialogue: elementsDialogue };
+  const FABRIQUES = { vocab: elementsVocab, kana: elementsKana, kanji: elementsKanji, compteurs: elementsCompteurs, famille: elementsFamille, corps: elementsCorps, adjectifs: () => [...elementsAdjectifs(), ...elementsAmari(), ...elementsNom()], liaisons: elementsLiaisons, interrogatifs: elementsInterrogatifs, demonstratifs: elementsDemonstratifs, description: () => elementsDescription("description"), personne: () => elementsDescription("personne"), "ma-famille": elementsMaFamille, dialogue: elementsDialogue, nombres: elementsNombres };
   const elements = Object.fromEntries(SUJETS.map(s => [s.id, FABRIQUES[s.id]()]));
 
   // --- Bilan ---
