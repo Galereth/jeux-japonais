@@ -683,6 +683,15 @@ test.describe("furigana", () => {
       }
     }
     for (const p of win.CORPS) phrases.push(p.jp, p.ex[0]);
+    // Dialogue どう / どんな
+    {
+      const L2 = win.ADJECTIFS.find(l => l.lecon === 2);
+      const paires = L.pairesAdjectifs(L2.adjectifs.filter(a => a.conno && !a.sansNom && !["いい", "興味深い"].includes(a.jp)), win.ADJECTIFS_CONTRAIRES);
+      const hasardD = hasardFixe(4);
+      for (let i = 0; i < 100; i++) {
+        for (const r of L.creerDialogue(win.INTERROGATIFS.themes.filter(t => t.lecon === 2), win.INTERROGATIFS.noms, paires, hasardD)) phrases.push(r.jp, ...r.pieges);
+      }
+    }
     // Décrire ma famille : textes et pièges de nombreuses familles.
     const hasardF = hasardFixe(7);
     for (let i = 0; i < 200; i++) {
@@ -967,5 +976,55 @@ test.describe("Décrire ma famille", () => {
       assert.ok(L.typesTrousFamille(f).includes(type), type);
       assert.ok(texte(f).some(p => p.segments.some(x => x.trou === type)), type);
     }
+  });
+});
+
+test.describe("Dialogue どう / どんな", () => {
+  const win = Object.assign({}, chargerDonnees("data/interrogatifs.js"), chargerDonnees("data/adjectifs.js"));
+  const L2 = win.ADJECTIFS.find(l => l.lecon === 2);
+  const paires = L.pairesAdjectifs(Array.from(L2.adjectifs).filter(a => a.conno && !a.sansNom && !["いい", "興味深い"].includes(a.jp)), win.ADJECTIFS_CONTRAIRES);
+  const lieux = Array.from(win.INTERROGATIFS.themes).filter(t => t.lecon === 2);
+  const adj = jp => L2.adjectifs.find(a => a.jp === jp);
+  const kyoto = lieux.find(t => t.jp === "京都"), paris = lieux.find(t => t.jp === "パリ");
+
+  test.it("les traductions des réponses à どう", () => {
+    assert.equal(L.francaisLiee(kyoto, adj("きれい"), adj("静か")), "Kyôto est belle et calme.");
+    assert.equal(L.francaisLiee(paris, adj("有名"), adj("汚い")), "Paris est célèbre, mais elle est sale.");
+    assert.equal(L.francaisQuestion("dou", kyoto, win.INTERROGATIFS.noms.machi), "Comment trouvez-vous Kyôto ?");
+    assert.equal(L.francaisQuestion("donna", kyoto, win.INTERROGATIFS.noms.machi), "Kyôto, c'est quel genre de ville ?");
+  });
+
+  test.it("4 répliques : question de A, réponse de B, question de B, réponse de A", () => {
+    const rand = hasardFixe(5);
+    for (let i = 0; i < 200; i++) {
+      const d = L.creerDialogue(lieux, win.INTERROGATIFS.noms, paires, rand);
+      assert.deepEqual(d.map(r => [r.qui, r.role]), [[0, "question"], [1, "reponse"], [1, "question"], [0, "reponse"]]);
+      assert.notEqual(d[0].theme, d[2].theme);
+      for (const [q, r] of [[d[0], d[1]], [d[2], d[3]]]) {
+        // La réponse va avec la question : même lieu, même type.
+        assert.equal(r.theme, q.theme);
+        assert.equal(r.type, q.type);
+        if (q.type === "dou") assert.equal(q.jp, `${q.theme.jp}はどうですか。`);
+        else {
+          assert.equal(q.jp, `${q.theme.jp}はどんな${q.nom.jp}ですか。`);
+          assert.ok(r.jp.includes(q.nom.jp), r.jp);               // on reprend 町 / 国
+        }
+        // Deux adjectifs reliés selon leur connotation.
+        if (L.liaisonAttendue(r.a, r.b) === "ga") assert.ok(r.jp.includes("ですが、"), r.jp);
+        else assert.ok(/くて、|で、/.test(r.jp), r.jp);
+      }
+      for (const r of d) {
+        assert.equal(r.pieges.length, 3, r.jp);
+        assert.equal(new Set([r.jp, ...r.pieges]).size, 4, `${r.jp} ${r.pieges}`);
+        assert.ok(r.kana && r.fr && r.cle, r.jp);
+      }
+    }
+  });
+
+  test.it("les deux types de questions apparaissent", () => {
+    const rand = hasardFixe(9);
+    const cles = new Set();
+    for (let i = 0; i < 50; i++) for (const r of L.creerDialogue(lieux, win.INTERROGATIFS.noms, paires, rand)) cles.add(r.cle);
+    assert.deepEqual([...cles].sort(), ["question:donna", "question:dou", "reponse:donna", "reponse:dou"]);
   });
 });

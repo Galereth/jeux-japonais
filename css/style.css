@@ -649,3 +649,30 @@ body.sans-furigana ruby.furi rt { display: none; }
 }
 .reponse.jp.mot-long { font-size: 1.6rem; white-space: nowrap; }
 .phrase-exemple .lect.lecture-famille { font-size: 1rem; }
+
+/* --- Dialogue どう・どんな --- */
+.conversation { display: flex; flex-direction: column; gap: 10px; margin: 12px auto 4px; max-width: 560px; text-align: left; }
+.replique { display: flex; align-items: flex-start; gap: 8px; }
+.replique.droite { flex-direction: row-reverse; }
+.replique .locuteur { display: flex; flex-direction: column; align-items: center; min-width: 56px; }
+.replique .locuteur .emoji { font-size: 2rem; line-height: 1.1; }
+.replique .locuteur .jp { font-size: .75rem; color: var(--gris); }
+.bulle-dialogue {
+  background: #fff; border: 1px solid var(--trait); border-radius: 14px; padding: 8px 12px;
+  font-size: 1.2rem; max-width: 80%;
+}
+.replique.gauche .bulle-dialogue { border-top-left-radius: 4px; }
+.replique.droite .bulle-dialogue { border-top-right-radius: 4px; }
+.bulle-dialogue.actif { border: 2px solid var(--rouge); background: var(--rouge-clair); }
+.bulle-dialogue .intention { font-size: .95rem; color: var(--encre); margin-bottom: 4px; }
+.bulle-dialogue .vide { color: var(--rouge); letter-spacing: .1em; }
+.bulle-dialogue.bon { background: var(--vert-clair); border-color: var(--vert); }
+.bulle-dialogue.mauvais { border-color: var(--rouge); background: #fff; }
+.bulle-dialogue.mauvais s.jp { display: block; color: var(--rouge); font-size: .95rem; }
+.bulle-dialogue.mauvais .jp { color: var(--vert); }
+.fr-replique { margin: 0 0 6px 32px; color: var(--gris); font-size: .95rem; }
+@media (max-width: 520px) {
+  .bulle-dialogue { font-size: 1.05rem; max-width: 82%; }
+  .replique .locuteur { min-width: 46px; }
+}
+.corps .repere line, .corps .repere .point { pointer-events: none; }

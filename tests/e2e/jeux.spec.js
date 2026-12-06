@@ -18,7 +18,7 @@ test("l'accueil mène à tous les jeux, rangés par dossier, et à la révision"
   const jeux = [
     ["Écriture", "Quiz de kana"], ["Écriture", "Quiz de kanji"],
     ["Vocabulaire", "Flashcards"], ["Vocabulaire", "Memory"], ["Vocabulaire", "Compteurs"], ["Vocabulaire", "La famille"], ["Vocabulaire", "Le corps humain"],
-    ["Grammaire", "これ・それ・あれ"], ["Grammaire", "Les adjectifs"], ["Grammaire", "Relier deux adjectifs"], ["Grammaire", "どう ou どんな"], ["Grammaire", "Décrire une ville"],
+    ["Grammaire", "これ・それ・あれ"], ["Grammaire", "Les adjectifs"], ["Grammaire", "Relier deux adjectifs"], ["Grammaire", "どう ou どんな"], ["Grammaire", "Dialogue どう・どんな"], ["Grammaire", "Décrire une ville"],
     ["Grammaire", "Décrire une personne"], ["Grammaire", "Décrire ma famille"]
   ];
   for (const [dossier, jeu] of jeux) {
@@ -44,7 +44,7 @@ test("dossiers : ouvrir, revenir, et chaque jeu est dans un seul dossier", async
 
   await page.locator("#dossiers .tuile", { hasText: "Grammaire" }).click();
   await expect(page).toHaveURL(/#grammaire$/);
-  await expect(page.locator("#jeux .tuile:visible")).toHaveCount(7);
+  await expect(page.locator("#jeux .tuile:visible")).toHaveCount(8);
   await expect(page.locator("#dossiers")).toBeHidden();
 
   // Depuis un jeu, « ← Grammaire » ramène dans le dossier.
@@ -220,7 +220,7 @@ test("révision du jour : une erreur au quiz de kana remonte dans la révision, 
   await expect(page.locator("#choix-sujets")).toContainText("1 à revoir");
 
   // Révision express : uniquement les kana, le kana raté doit être posé.
-  for (const sujet of ["Vocabulaire", "Kanji", "Compteurs", "Famille", "Adjectifs", "Relier deux adjectifs", "どう ou どんな", "Décrire une ville", "Décrire une personne", "これ・それ・あれ", "Le corps humain", "Décrire ma famille"]) await page.locator("#choix-sujets label", { hasText: new RegExp(sujet) }).click();
+  for (const sujet of ["Vocabulaire", "Kanji", "Compteurs", "Famille", "Adjectifs", "Relier deux adjectifs", "どう ou どんな", "Décrire une ville", "Décrire une personne", "これ・それ・あれ", "Le corps humain", "Décrire ma famille", "Dialogue どう・どんな"]) await page.locator("#choix-sujets label", { hasText: new RegExp(sujet) }).click();
   await page.getByText("Express").click();
   await page.getByRole("button", { name: "Commencer la révision" }).click();
 
@@ -683,7 +683,7 @@ test("le corps humain : montrer chaque partie sur le personnage", async ({ page 
     const mot = await page.locator("#question").innerText();
     // Une question sur deux par la pastille, l'autre en touchant le dessin quand la partie y est seule.
     const surDessin = i % 2 === 1 && ["目", "耳", "首", "手", "足", "お腹"].includes(mot);
-    if (surDessin) await page.locator(`#personnage .dessin [data-partie="${mot}"]`).first().click({ force: true });
+    if (surDessin) await page.locator(`#personnage .dessin [data-partie="${mot}"]`).first().click();
     else await page.locator(`#personnage .repere[data-partie="${mot}"] .pastille`).click();
     await expect(page.locator("#retour")).toContainText("✓");
     await expect(page.locator(`#personnage .repere.bon text`)).toHaveText(mot);
@@ -806,6 +806,77 @@ test("révision du jour : décrire ma famille, avec le dessin", async ({ page })
     await expect(page.locator("#sujet")).toHaveText("Décrire ma famille");
     await expect(page.locator("#illustration .membre.moi")).toHaveCount(1);
     await expect(page.locator("#question")).toContainText("＿＿");
+    await page.locator(".reponse").first().click();
+    await expect(page.locator(".reponse.bon")).toHaveCount(1);
+    await page.getByRole("button", { name: "Suivant" }).click();
+  }
+  await expect(page.locator("#ecran-resultat")).toBeVisible();
+});
+
+// Dialogue どう / どんな : la bonne réplique se déduit de l'intention affichée dans la bulle.
+async function repliqueAttendue(page) {
+  return page.evaluate(() => {
+    const bulle = document.querySelector("#conversation .bulle-dialogue.actif");
+    const intention = bulle.querySelector(".intention").textContent;
+    const choix = [...document.querySelectorAll(".reponse span:last-child")].map(e => e.textContent);
+    if (intention.includes("veut savoir")) {
+      return choix.find(c => intention.includes("ce que") ? /はどうですか。$/.test(c) : /はどんな(町|国)ですか。$/.test(c));
+    }
+    const repliques = [...document.querySelectorAll("#conversation .replique")];
+    const question = repliques[repliques.length - 2].querySelector(".bulle-dialogue > span.jp").textContent;
+    const { themes, noms } = window.INTERROGATIFS;
+    const theme = themes.find(t => question.startsWith(t.jp + "は"));
+    const L2 = window.ADJECTIFS.find(l => l.lecon === 2).adjectifs;
+    const [a, b] = [...bulle.querySelectorAll(".intention .jp")].map(e => L2.find(x => x.jp === e.textContent));
+    if (question.includes("どうですか")) return Logique.phraseLiee(theme, a, b);
+    return Logique.descriptionVille(theme, noms[theme.nom], a, b, a.conno === b.conno ? "te-nom" : "ga-nom");
+  });
+}
+
+test("dialogue どう・どんな : compléter 3 conversations de 4 répliques", async ({ page }) => {
+  await page.goto("/jeux/dialogue/");
+  await page.getByText("Revoir la règle").click();
+  await expect(page.locator(".regles")).toContainText("奈良はどんな町ですか。");
+  await page.getByRole("button", { name: "Commencer" }).click();
+  for (let d = 0; d < 3; d++) {
+    for (let k = 0; k < 4; k++) {
+      await expect(page.locator("#conversation .replique")).toHaveCount(k + 1);
+      const bonne = await repliqueAttendue(page);
+      await page.locator(".reponse").filter({ hasText: new RegExp(`^\\d${bonne}$`) }).click();
+      await expect(page.locator("#retour")).toContainText("✓");
+      await page.locator("#btn-suivant").click();
+      if (k < 3) continue;
+    }
+  }
+  await expect(page.locator("#score")).toHaveText("12 / 12");
+});
+
+test("dialogue どう・どんな : à la fin, le dialogue entier ; une erreur est expliquée", async ({ page }) => {
+  await page.goto("/jeux/dialogue/");
+  await page.getByRole("button", { name: "Commencer" }).click();
+  // Première réplique : une mauvaise question.
+  const bonne = await repliqueAttendue(page);
+  await page.locator(".reponse").filter({ hasNotText: new RegExp(`^\\d${bonne}$`) }).first().click();
+  await expect(page.locator("#retour")).toContainText("✗");
+  await expect(page.locator("#conversation .bulle-dialogue.mauvais s")).toHaveCount(1);
+  await page.locator("#btn-suivant").click();
+  for (let k = 1; k < 4; k++) {
+    const b = await repliqueAttendue(page);
+    await page.locator(".reponse").filter({ hasText: new RegExp(`^\\d${b}$`) }).click();
+    if (k < 3) await page.locator("#btn-suivant").click();
+  }
+  await expect(page.locator("#info .dialogue .fr-replique")).toHaveCount(4);
+  await expect(page.locator("#btn-suivant")).toHaveText("Dialogue suivant →");
+});
+
+test("révision du jour : dialogue どう・どんな y figure", async ({ page }) => {
+  await page.goto("/jeux/revision/");
+  for (const label of await page.locator("#choix-sujets label").all()) {
+    if (!(await label.innerText()).includes("Dialogue どう・どんな")) await label.click();
+  }
+  await page.getByRole("button", { name: "Commencer la révision" }).click();
+  for (let i = 0; i < 4; i++) {
+    await expect(page.locator("#sujet")).toHaveText("Dialogue どう・どんな");
     await page.locator(".reponse").first().click();
     await expect(page.locator(".reponse.bon")).toHaveCount(1);
     await page.getByRole("button", { name: "Suivant" }).click();

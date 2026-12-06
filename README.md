@@ -49,6 +49,9 @@ Pour ranger un nouveau jeu, il suffit de mettre `data-dossier="…"` sur sa cart
 - **どう ou どんな ?** (`jeux/interrogatifs/`) : cours 12. どう pour une opinion (日本はどうですか。), どんな + nom pour
   « quel genre de… » (京都はどんな町ですか。). Choisir la bonne question, puis la bonne réponse
   (deux adjectifs reliés pour どう, adjectif devant le nom pour どんな).
+- **Dialogue どう・どんな** (`jeux/dialogue/`) : cours 12, suite de どう ou どんな. Une conversation de 4 répliques
+  entre マリア et ヤニック (question → réponse avec deux adjectifs → question en retour → réponse), chaque réplique
+  à choisir d'après l'intention affichée. Aussi dans la révision du jour.
 - **Décrire ma famille** (`jeux/ma-famille/`) : cours 13 et 14. Une famille tirée au hasard et dessinée
   (`js/famille-dessin.js` : âges des enfants, 私 encadré, animaux) ; compléter son texte, un trou par phrase :
   私の家族は五人です。/ 父と母と兄と私です。/ 私は兄が一人と妹が二人います。/ 私は猫が二匹います。

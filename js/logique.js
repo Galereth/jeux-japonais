@@ -743,6 +743,62 @@
     return phrase.segments.map(s => s[champ]).join("");
   }
 
+
+  // --- Dialogue どう / どんな (cours 12) ---
+  // Les questions en français, comme dans le cours.
+  function francaisQuestion(type, theme, nom) {
+    const sujet = theme.fr.charAt(0).toUpperCase() + theme.fr.slice(1);
+    return type === "dou" ? `Comment trouvez-vous ${theme.fr} ?` : `${sujet}, c'est quel genre de ${nom.fr} ?`;
+  }
+
+  // « Kyôto est belle et calme. » / « Paris est célèbre, mais elle est sale. »
+  function francaisLiee(theme, a, b) {
+    const sens = adj => adj.fr.split(",")[0].trim();
+    const accord = adj => theme.genre === "f" ? sens(adj).split(" ").map((m, i, t) => i === t.length - 1 ? feminin(m) : m).join(" ") : sens(adj);
+    const sujet = theme.fr.charAt(0).toUpperCase() + theme.fr.slice(1);
+    return liaisonAttendue(a, b) === "te"
+      ? `${sujet} est ${accord(a)} et ${accord(b)}.`
+      : `${sujet} est ${accord(a)}, mais ${theme.genre === "f" ? "elle" : "il"} est ${accord(b)}.`;
+  }
+
+  // Une conversation de 4 répliques : A pose une question, B répond avec deux adjectifs,
+  // B pose à son tour une question sur un autre lieu, A répond.
+  // themes : lieux (data/interrogatifs.js), noms : INTERROGATIFS.noms, paires : pairesAdjectifs(…).
+  // Chaque réplique : { qui (0 = A, 1 = B), role ("question" | "reponse"), type ("dou" | "donna"),
+  //   theme, nom, a, b, structure, jp, kana, fr, pieges, cle }.
+  function creerDialogue(themes, noms, paires, rand = Math.random) {
+    const auHasard = t => t[Math.floor(rand() * t.length)];
+    const [t1, t2] = melanger(themes, rand);
+    const type1 = rand() < 0.5 ? "dou" : "donna";
+    const type2 = rand() < 0.7 ? (type1 === "dou" ? "donna" : "dou") : type1;
+    const repliques = [];
+    [[t1, type1, 0], [t2, type2, 1]].forEach(([theme, type, qui]) => {
+      const nom = noms[theme.nom];
+      const autre = type === "dou" ? questionDonna(theme, nom) : questionDou(theme);
+      const q = type === "dou" ? questionDou : (t, champ) => questionDonna(t, nom, champ);
+      repliques.push({
+        qui, role: "question", type, theme, nom, cle: `question:${type}`,
+        jp: q(theme), kana: q(theme, "kana"), fr: francaisQuestion(type, theme, nom),
+        pieges: [autre, ...melanger(questionsFausses(theme, nom), rand).slice(0, 2)]
+      });
+      const [a, b] = auHasard(paires);
+      const r = { qui: 1 - qui, role: "reponse", type, theme, nom, a, b, cle: `reponse:${type}` };
+      if (type === "dou") {
+        Object.assign(r, { jp: phraseLiee(theme, a, b), kana: phraseLiee(theme, a, b, "kana"), fr: francaisLiee(theme, a, b) });
+        r.pieges = choisirDistracteurs(r.jp, melanger(piegesPhraseLiee(theme, a, b), rand), x => x, 3);
+      } else {
+        r.structure = a.conno === b.conno ? "te-nom" : "ga-nom";
+        Object.assign(r, {
+          jp: descriptionVille(theme, nom, a, b, r.structure), kana: descriptionVille(theme, nom, a, b, r.structure, "kana"),
+          fr: francaisDescription(theme, nom, a, b, r.structure)
+        });
+        r.pieges = choisirDistracteurs(r.jp, melanger(piegesDescription(theme, nom, a, b, r.structure), rand), x => x, 3);
+      }
+      repliques.push(r);
+    });
+    return repliques;
+  }
+
   const Logique = {
     melanger, difficulte, enregistrer, trierParDifficulte, completer, choisirDistracteurs,
     normaliserRomaji, romajiAccepte, lecturesKanji, lectureAPrononcer, premiereLecture,
@@ -757,7 +813,8 @@
     structureValide, descriptionVille, morceauxDescription, piegesDescription, feminin, francaisDescription,
     serieDemonstrative, serieReponse, pronomDemonstratif, adjectifDemonstratif, phraseDemonstrative,
     questionDemonstrative, groupeDemonstratif, phraseGroupeDemonstratif, piegesGroupeDemonstratif,
-    genererFamille, personnesFamille, groupesFratrie, typesTrousFamille, phrasesFamille, textePhrase
+    genererFamille, personnesFamille, groupesFratrie, typesTrousFamille, phrasesFamille, textePhrase,
+    francaisQuestion, francaisLiee, creerDialogue
   };
 
   if (typeof module !== "undefined" && module.exports) module.exports = Logique;

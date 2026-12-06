@@ -16,7 +16,8 @@
     personne: "personne-stats",
     demonstratifs: "demonstratifs-stats",
     corps: "corps-stats",
-    "ma-famille": "ma-famille-stats"
+    "ma-famille": "ma-famille-stats",
+    dialogue: "dialogue-stats"
   };
   const stats = Object.fromEntries(Object.entries(STOCKS).map(([s, cle]) => [s, Commun.lire(cle, {})]));
 
@@ -31,6 +32,7 @@
     { id: "liaisons", nom: "Relier deux adjectifs", emoji: "くて・で" },
     { id: "demonstratifs", nom: "これ・それ・あれ", emoji: "これ" },
     { id: "interrogatifs", nom: "どう ou どんな", emoji: "どう" },
+    { id: "dialogue", nom: "Dialogue どう・どんな", emoji: "会話" },
     { id: "description", nom: "Décrire une ville", emoji: "町" },
     { id: "personne", nom: "Décrire une personne", emoji: "人" },
     { id: "ma-famille", nom: "Décrire ma famille", emoji: "家族" }
@@ -213,6 +215,35 @@
         };
       }
     })));
+  }
+
+  // Dialogue どう / どんな (cours 12) : une réplique, avec celle qui la précède, et l'intention en français.
+  // Un élément par catégorie du jeu (question ou réponse, どう ou どんな), mêmes statistiques.
+  function elementsDialogue() {
+    const { themes, noms } = window.INTERROGATIFS;
+    const L2 = window.ADJECTIFS.find(l => l.lecon === 2);
+    const paires = Logique.pairesAdjectifs(L2.adjectifs.filter(a => a.conno && !a.sansNom && !["いい", "興味深い"].includes(a.jp)), window.ADJECTIFS_CONTRAIRES || []);
+    const sens = a => a.fr.split(",")[0].trim();
+    return ["question:dou", "question:donna", "reponse:dou", "reponse:donna"].map(cle => ({
+      sujet: "dialogue", cle,
+      fabriquer: () => {
+        let repliques, k;
+        do {
+          repliques = Logique.creerDialogue(themes.filter(t => t.lecon === 2), noms, paires);
+          k = repliques.findIndex(r => r.cle === cle);
+        } while (k < 0);
+        const r = repliques[k];
+        const consigne = r.role === "question"
+          ? (r.type === "dou" ? `On veut l'avis de l'autre sur ${r.theme.fr}. Quelle question ?` : `On veut savoir quel genre de ${r.nom.fr} est ${r.theme.fr}. Quelle question ?`)
+          : `Réponds avec ces deux adjectifs : ${r.a.jp} (${sens(r.a)}, ${r.a.conno}) et ${r.b.jp} (${sens(r.b)}, ${r.b.conno}).`;
+        return {
+          consigne, texte: r.role === "reponse" ? repliques[k - 1].jp : "", jp: true, petit: true,
+          choix: melanger([r.jp, ...r.pieges]).map(x => ({ texte: x, juste: x === r.jp, jp: true })),
+          info: `<div class="jp">${r.jp}</div><div class="jp lect">${r.kana}</div><div>${r.fr}</div>`,
+          son: r.kana, resume: [r.jp, r.fr]
+        };
+      }
+    }));
   }
 
   // Décrire ma famille (cours 13 et 14) : une famille dessinée, une phrase à trou.
@@ -420,7 +451,7 @@
     })));
   }
 
-  const FABRIQUES = { vocab: elementsVocab, kana: elementsKana, kanji: elementsKanji, compteurs: elementsCompteurs, famille: elementsFamille, corps: elementsCorps, adjectifs: () => [...elementsAdjectifs(), ...elementsAmari(), ...elementsNom()], liaisons: elementsLiaisons, interrogatifs: elementsInterrogatifs, demonstratifs: elementsDemonstratifs, description: () => elementsDescription("description"), personne: () => elementsDescription("personne"), "ma-famille": elementsMaFamille };
+  const FABRIQUES = { vocab: elementsVocab, kana: elementsKana, kanji: elementsKanji, compteurs: elementsCompteurs, famille: elementsFamille, corps: elementsCorps, adjectifs: () => [...elementsAdjectifs(), ...elementsAmari(), ...elementsNom()], liaisons: elementsLiaisons, interrogatifs: elementsInterrogatifs, demonstratifs: elementsDemonstratifs, description: () => elementsDescription("description"), personne: () => elementsDescription("personne"), "ma-famille": elementsMaFamille, dialogue: elementsDialogue };
   const elements = Object.fromEntries(SUJETS.map(s => [s.id, FABRIQUES[s.id]()]));
 
   // --- Bilan ---

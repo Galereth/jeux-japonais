@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dialogue どう・どんな — Jeux de japonais</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../css/style.css?v=30">
+</head>
+<body>
+  <main class="page">
+    <header class="entete">
+      <a href="../../index.html#grammaire">← Grammaire</a>
+      <a href="#" id="lien-reglages" class="cache">Changer les réglages</a>
+    </header>
+
+    <!-- Écran 1 : réglages -->
+    <section id="ecran-reglages">
+      <h1><span class="hanko">会話</span>Dialogue どう・どんな</h1>
+      <p class="sous-titre">Une conversation de 4 répliques à compléter : une question, sa réponse avec deux adjectifs, puis l'autre pose sa question.</p>
+
+      <details class="panneau rappel">
+        <summary>Revoir la règle (cours 12)</summary>
+        <div class="regles">
+          <div class="regle">
+            <h3>どう : l'opinion</h3>
+            <p class="jp exemple">京都はどうですか。</p>
+            <p class="jp">― 京都はきれいで、静かです。</p>
+            <p>On répond avec des adjectifs.</p>
+          </div>
+          <div class="regle">
+            <h3>どんな + nom : quel genre de…</h3>
+            <p class="jp exemple">奈良はどんな町ですか。</p>
+            <p class="jp">― 奈良は静かで、小さい町です。</p>
+            <p>On reprend le nom (町, 国) dans la réponse.</p>
+          </div>
+          <div class="regle">
+            <h3>Deux adjectifs</h3>
+            <p>Même connotation : <span class="jp">〜くて、 / 〜で、</span></p>
+            <p>Connotations opposées : <span class="jp">〜ですが、</span></p>
+            <p class="jp">パリは有名な町ですが、汚いです。</p>
+          </div>
+        </div>
+      </details>
+
+      <div class="panneau">
+        <h2>Options</h2>
+        <div class="choix">
+          <label><input type="radio" name="nombre" value="3" checked> 3 dialogues</label>
+          <label><input type="radio" name="nombre" value="5"> 5 dialogues</label>
+        </div>
+        <div class="choix" style="margin-top:8px">
+          <label><input type="checkbox" id="opt-audio" checked> Lire le dialogue à la fin</label>
+        </div>
+      </div>
+
+      <button class="btn-principal" id="btn-commencer">Commencer</button>
+    </section>
+
+    <!-- Écran 2 : jeu -->
+    <section id="ecran-jeu" class="cache">
+      <div class="progression">
+        <span id="txt-progression">0 / 0</span>
+        <div class="barre"><div id="barre"></div></div>
+        <span id="txt-serie" title="Bonnes réponses d'affilée"></span>
+      </div>
+
+      <div class="panneau question">
+        <button class="btn-audio cache" id="btn-audio" title="Écouter">🔊</button>
+        <div class="consigne" id="consigne"></div>
+        <div class="conversation" id="conversation"></div>
+        <div class="retour" id="retour"></div>
+        <div class="phrase-exemple cache" id="info"></div>
+      </div>
+
+      <div class="reponses une-colonne" id="reponses"></div>
+
+      <button class="btn-principal suivant cache" id="btn-suivant">Suivant →</button>
+      <p class="raccourcis">Clavier : touches 1 à 4 pour répondre · Entrée pour continuer</p>
+    </section>
+
+    <!-- Écran 3 : résultat -->
+    <section id="ecran-resultat" class="cache">
+      <div class="panneau resultat">
+        <h2>C'est fini !</h2>
+        <div class="score" id="score"></div>
+        <p id="txt-resultat"></p>
+        <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin-top:16px;">
+          <button class="btn-principal" id="btn-rejouer">Nouveaux dialogues</button>
+          <button class="btn-secondaire" id="btn-revoir">Revoir mes erreurs</button>
+        </div>
+        <ul class="liste-mots" id="liste-erreurs"></ul>
+      </div>
+    </section>
+  </main>
+
+  <script src="../../data/interrogatifs.js?v=30"></script>
+  <script src="../../data/adjectifs.js?v=30"></script>
+  <script src="../../js/logique.js?v=30"></script>
+  <script src="../../js/commun.js?v=30"></script>
+  <script src="dialogue.js?v=30"></script>
+  <script src="../../data/vocabulaire.js?v=30"></script>
+  <script src="../../data/famille.js?v=30"></script>
+  <script src="../../data/compteurs.js?v=30"></script>
+  <script src="../../data/kanji.js?v=30"></script>
+  <script src="../../js/furigana.js?v=30"></script>
+</body>
+</html>
