@@ -694,3 +694,21 @@ body.sans-furigana ruby.furi rt { display: none; }
   .nombre-question.long { font-size: 1.5rem; }
   .decomposition .valeur { min-width: 5.5em; }
 }
+
+/* --- Particules à trous --- */
+.phrase-particules { font-size: 1.9rem; line-height: 2.2; margin: 10px 0 4px; }
+.phrase-particules .trou {
+  display: inline-block; min-width: 1.6em; text-align: center; padding: 0 6px; margin: 0 3px;
+  border-radius: 8px; line-height: 1.4;
+}
+.phrase-particules .trou.actif { border: 2px solid var(--rouge); background: var(--rouge-clair); color: var(--rouge); }
+.phrase-particules .trou.bon { background: var(--vert-clair); color: var(--vert); font-weight: 700; }
+.phrase-particules .trou.mauvais { background: var(--rouge-clair); color: var(--vert); font-weight: 700; }
+.phrase-particules .trou s { color: var(--rouge); font-weight: 400; margin-right: 6px; }
+.reponses.particules { grid-template-columns: repeat(3, 1fr); }
+.reponses.particules .reponse { font-size: 2rem; padding: 14px 8px; }
+.phrase-exemple .lect.jp.lecture-phrase { font-size: 1.1rem; }
+@media (max-width: 520px) {
+  .phrase-particules { font-size: 1.45rem; }
+  .reponses.particules .reponse { font-size: 1.7rem; }
+}

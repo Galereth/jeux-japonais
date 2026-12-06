@@ -50,6 +50,7 @@
       for (const n of Object.values(win.INTERROGATIFS.noms)) ajouter(n.jp, n.kana);
     }
     for (const p of win.CORPS || []) ajouter(p.jp, p.kana);
+    for (const [jp, kana] of (win.PARTICULES && win.PARTICULES.mots) || []) ajouter(jp, kana);
     for (const o of (win.DEMONSTRATIFS && win.DEMONSTRATIFS.objets) || []) ajouter(o.jp, o.kana);
     for (const p of (win.DEMONSTRATIFS && win.DEMONSTRATIFS.proprietaires) || []) ajouter(p.jp, p.kana);
     for (const f of win.KANJI || []) for (const k of f.kanji) for (const [mot, lecture] of k.ex) ajouter(mot, lecture);

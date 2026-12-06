@@ -46,6 +46,9 @@ Pour ranger un nouveau jeu, il suffit de mettre `data-dossier="…"` sur sa cart
 - **Relier deux adjectifs** (`jeux/liaisons/`) : cours 12. Même connotation → 〜くて / 〜で (ou そして en deux phrases),
   connotations opposées → 〜ですが. Modes : « Quelle liaison ? », la bonne phrase (4 choix), construire la phrase.
   Les connotations (+ / −) sont dans `data/adjectifs.js`.
+- **Particules à trous** (`jeux/particules/`) : leçons 1 à 3. 47 phrases des cours (`data/particules.js`) avec
+  un trou et leur traduction ; on choisit parmi les 6 particules (は, の, も, が, と, か), qui tournent à tour de rôle.
+  [x] marque un trou possible, (x) une particule affichée mais jamais en trou (là où deux seraient correctes).
 - **これ・それ・あれ** (`jeux/demonstratifs/`) : cours 6. Une scène avec deux personnages et un objet près de l'un,
   de l'autre ou au fond : choisir これ / それ / あれ, puis この / その / あの + nom (piège これ本), et répondre à
   « それは何ですか。 » (le point de vue change : それ ↔ これ).

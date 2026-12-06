@@ -912,6 +912,30 @@
     return premiersDifferents(n, nombresVoisins(n));
   }
 
+
+  // --- Particules à trous (leçons 1 à 3) ---
+  // « 私[は]兄(が)… » → [{ jp: "私", kana: "わたし" }, { jp: "は", kana: "は", particule: "は", trou: true }, …]
+  // [x] : particule qui peut devenir un trou ; (x) : particule affichée, jamais en trou.
+  function segmentsParticules(phrase) {
+    const couper = t => t.split(/(\[[^\]]+\]|\([^)]+\))/).filter(x => x !== "");
+    const jp = couper(phrase.jp), kana = couper(phrase.kana);
+    if (jp.length !== kana.length) throw new Error(`marques différentes : ${phrase.jp} / ${phrase.kana}`);
+    return jp.map((x, i) => {
+      const m = x.match(/^[[(](.+)[\])]$/);
+      return m ? { jp: m[1], kana: m[1], particule: m[1], trou: x[0] === "[" } : { jp: x, kana: kana[i] };
+    });
+  }
+
+  // Le texte de la phrase, sans les marques.
+  const texteParticules = (phrase, champ = "jp") => segmentsParticules(phrase).map(s => s[champ]).join("");
+
+  // Les questions possibles : une par trou → { phrase, index (dans les segments), particule }.
+  function trousParticules(phrases) {
+    return phrases.flatMap(phrase => segmentsParticules(phrase)
+      .map((s, index) => s.trou ? { phrase, index, particule: s.particule } : null)
+      .filter(Boolean));
+  }
+
   const Logique = {
     melanger, difficulte, enregistrer, trierParDifficulte, completer, choisirDistracteurs,
     normaliserRomaji, romajiAccepte, lecturesKanji, lectureAPrononcer, premiereLecture,
@@ -929,7 +953,8 @@
     genererFamille, personnesFamille, groupesFratrie, typesTrousFamille, phrasesFamille, textePhrase,
     francaisQuestion, francaisLiee, creerDialogue,
     partiesNombre, lectureNombre, kanjiNombre, ecrireNombre, tailleNombre, tirerNombre, nombresVoisins,
-    piegesLectureNombre, piegesKanjiNombre, piegesValeurNombre
+    piegesLectureNombre, piegesKanjiNombre, piegesValeurNombre,
+    segmentsParticules, texteParticules, trousParticules
   };
 
   if (typeof module !== "undefined" && module.exports) module.exports = Logique;

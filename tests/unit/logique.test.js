@@ -604,7 +604,7 @@ test.describe("どう / どんな", () => {
 
 test.describe("furigana", () => {
   const F = require("../../js/furigana.js");
-  const fichiers = ["data/vocabulaire.js", "data/adjectifs.js", "data/famille.js", "data/compteurs.js", "data/interrogatifs.js", "data/demonstratifs.js", "data/corps.js", "data/kanji.js"];
+  const fichiers = ["data/vocabulaire.js", "data/adjectifs.js", "data/famille.js", "data/compteurs.js", "data/interrogatifs.js", "data/demonstratifs.js", "data/corps.js", "data/particules.js", "data/kanji.js"];
   const win = Object.assign({}, ...fichiers.map(f => chargerDonnees(f)));
   const lexique = F.construireLexique(win);
   const connus = F.kanjiConnus(win);
@@ -683,6 +683,7 @@ test.describe("furigana", () => {
       }
     }
     for (const p of win.CORPS) phrases.push(p.jp, p.ex[0]);
+    for (const p of win.PARTICULES.phrases) phrases.push(L.texteParticules(p));
     // Dialogue どう / どんな
     {
       const L2 = win.ADJECTIFS.find(l => l.lecon === 2);
@@ -1095,6 +1096,45 @@ test.describe("Les nombres", () => {
       assert.ok(m >= 100 && m < 10000, m);
       assert.ok(w >= 10000 && w < 10000000, w);
       assert.equal(L.tailleNombre(d), "dizaines"); assert.equal(L.tailleNombre(m), "milliers"); assert.equal(L.tailleNombre(w), "man");
+    }
+  });
+});
+
+test.describe("Particules à trous", () => {
+  const { PARTICULES } = chargerDonnees("data/particules.js");
+
+  test.it("découpage d'une phrase en morceaux et particules", () => {
+    const p = { jp: "母(は)髪[が]長いです。", kana: "はは(は)かみ[が]ながいです。" };
+    assert.deepEqual(L.segmentsParticules(p).map(x => [x.jp, x.kana, x.particule || null, x.trou || false]), [
+      ["母", "はは", null, false], ["は", "は", "は", false], ["髪", "かみ", null, false], ["が", "が", "が", true], ["長いです。", "ながいです。", null, false]
+    ]);
+    assert.equal(L.texteParticules(p), "母は髪が長いです。");
+    assert.equal(L.texteParticules(p, "kana"), "はははかみがながいです。");
+    assert.deepEqual(L.trousParticules([p]).map(t => [t.particule, t.index]), [["が", 3]]);
+  });
+
+  test.it("les phrases : marques identiques en kanji et en kana, au moins un trou, et les 6 particules présentes", () => {
+    const vues = new Set();
+    for (const p of PARTICULES.phrases) {
+      const seg = L.segmentsParticules(p);               // lève une erreur si les marques diffèrent
+      const marques = x => (x.match(/[[(][^\])]+[\])]/g) || []).join("");
+      assert.equal(marques(p.jp), marques(p.kana), p.jp);
+      assert.ok(seg.some(x => x.trou), p.jp);
+      assert.ok(p.fr && [1, 2, 3].includes(p.lecon), p.jp);
+      for (const x of seg) if (x.particule) {
+        assert.ok(PARTICULES.liste.includes(x.particule), x.particule);
+        if (x.trou) vues.add(x.particule);
+      } else assert.ok(!/[\[\]()]/.test(x.jp + x.kana), x.jp);
+    }
+    assert.deepEqual([...vues].sort(), [...PARTICULES.liste].sort());
+    for (const p of PARTICULES.liste) assert.ok(PARTICULES.regles[p], p);
+  });
+
+  test.it("も : la traduction dit « aussi » quand le trou est も", () => {
+    for (const t of L.trousParticules(PARTICULES.phrases)) {
+      if (t.particule === "も") assert.match(t.phrase.fr, /aussi/, t.phrase.jp);
+      if (t.particule === "か") assert.match(t.phrase.fr, /\?/, t.phrase.jp);
+      if (t.particule === "と") assert.match(t.phrase.fr, /\bet\b|,/, t.phrase.jp);
     }
   });
 });

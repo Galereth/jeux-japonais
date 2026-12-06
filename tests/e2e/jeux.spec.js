@@ -18,7 +18,7 @@ test("l'accueil mène à tous les jeux, rangés par dossier, et à la révision"
   const jeux = [
     ["Écriture", "Quiz de kana"], ["Écriture", "Quiz de kanji"],
     ["Vocabulaire", "Flashcards"], ["Vocabulaire", "Memory"], ["Vocabulaire", "Compteurs"], ["Vocabulaire", "La famille"], ["Vocabulaire", "Le corps humain"], ["Vocabulaire", "Les nombres"],
-    ["Grammaire", "これ・それ・あれ"], ["Grammaire", "Les adjectifs"], ["Grammaire", "Relier deux adjectifs"], ["Grammaire", "どう ou どんな"], ["Grammaire", "Dialogue どう・どんな"], ["Grammaire", "Décrire une ville"],
+    ["Grammaire", "Particules à trous"], ["Grammaire", "これ・それ・あれ"], ["Grammaire", "Les adjectifs"], ["Grammaire", "Relier deux adjectifs"], ["Grammaire", "どう ou どんな"], ["Grammaire", "Dialogue どう・どんな"], ["Grammaire", "Décrire une ville"],
     ["Grammaire", "Décrire une personne"], ["Grammaire", "Décrire ma famille"]
   ];
   for (const [dossier, jeu] of jeux) {
@@ -44,7 +44,7 @@ test("dossiers : ouvrir, revenir, et chaque jeu est dans un seul dossier", async
 
   await page.locator("#dossiers .tuile", { hasText: "Grammaire" }).click();
   await expect(page).toHaveURL(/#grammaire$/);
-  await expect(page.locator("#jeux .tuile:visible")).toHaveCount(8);
+  await expect(page.locator("#jeux .tuile:visible")).toHaveCount(9);
   await expect(page.locator("#dossiers")).toBeHidden();
 
   // Depuis un jeu, « ← Grammaire » ramène dans le dossier.
@@ -220,7 +220,7 @@ test("révision du jour : une erreur au quiz de kana remonte dans la révision, 
   await expect(page.locator("#choix-sujets")).toContainText("1 à revoir");
 
   // Révision express : uniquement les kana, le kana raté doit être posé.
-  for (const sujet of ["Vocabulaire", "Kanji", "Compteurs", "Famille", "Adjectifs", "Relier deux adjectifs", "どう ou どんな", "Décrire une ville", "Décrire une personne", "これ・それ・あれ", "Le corps humain", "Décrire ma famille", "Dialogue どう・どんな", "Les nombres"]) await page.locator("#choix-sujets label", { hasText: new RegExp(sujet) }).click();
+  for (const sujet of ["Vocabulaire", "Kanji", "Compteurs", "Famille", "Adjectifs", "Relier deux adjectifs", "どう ou どんな", "Décrire une ville", "Décrire une personne", "これ・それ・あれ", "Le corps humain", "Décrire ma famille", "Dialogue どう・どんな", "Les nombres", "Particules"]) await page.locator("#choix-sujets label", { hasText: new RegExp(sujet) }).click();
   await page.getByText("Express").click();
   await page.getByRole("button", { name: "Commencer la révision" }).click();
 
@@ -949,6 +949,71 @@ test("révision du jour : les nombres y figurent", async ({ page }) => {
   await page.getByRole("button", { name: "Commencer la révision" }).click();
   for (let i = 0; i < 9; i++) {
     await expect(page.locator("#sujet")).toHaveText("Les nombres");
+    await page.locator(".reponse").first().click();
+    await expect(page.locator(".reponse.bon")).toHaveCount(1);
+    await page.getByRole("button", { name: "Suivant" }).click();
+  }
+  await expect(page.locator("#ecran-resultat")).toBeVisible();
+});
+
+// Particules à trous : la phrase se retrouve par sa traduction, le trou par sa place.
+async function particuleAttendue(page) {
+  return page.evaluate(() => {
+    const fr = document.getElementById("traduction").textContent;
+    const trou = document.querySelector("#phrase .trou.actif");
+    const i = [...document.getElementById("phrase").children].indexOf(trou);
+    const phrase = window.PARTICULES.phrases.find(p => p.fr === fr && Logique.segmentsParticules(p)[i]?.trou);
+    return Logique.segmentsParticules(phrase)[i].particule;
+  });
+}
+
+test("particules à trous : 24 questions, les 6 particules proposées à chaque fois", async ({ page }) => {
+  await page.goto("/jeux/particules/");
+  await page.getByText("Revoir les particules").click();
+  await expect(page.locator("#liste-regles li")).toHaveCount(6);
+  await page.getByText("24 questions").click();
+  await page.getByRole("button", { name: "Commencer" }).click();
+  const vues = new Set();
+  for (let i = 0; i < 24; i++) {
+    await expect(page.locator(".reponse")).toHaveCount(6);
+    await expect(page.locator("#phrase .trou.actif")).toHaveCount(1);
+    const p = await particuleAttendue(page);
+    vues.add(p);
+    await page.locator(".reponse").filter({ hasText: new RegExp(`^\\d${p}$`) }).click();
+    await expect(page.locator("#retour")).toContainText("✓");
+    await expect(page.locator("#phrase .trou.bon")).toHaveText(p);
+    await page.getByRole("button", { name: "Suivant" }).click();
+  }
+  await expect(page.locator("#score")).toHaveText("24 / 24");
+  // Les particules tournent : toutes les six sont apparues.
+  expect(vues.size).toBe(6);
+});
+
+test("particules à trous : une erreur barrée, l'explication, et seulement la leçon choisie", async ({ page }) => {
+  await page.goto("/jeux/particules/");
+  await page.locator("input[name=lecon][value='1']").uncheck();
+  await page.locator("input[name=lecon][value='2']").uncheck();
+  await page.getByRole("button", { name: "Commencer" }).click();
+  const fr = await page.locator("#traduction").innerText();
+  const lecon = await page.evaluate(fr => window.PARTICULES.phrases.find(p => p.fr === fr).lecon, fr);
+  expect(lecon).toBe(3);
+  const p = await particuleAttendue(page);
+  const faux = p === "は" ? "の" : "は";
+  await page.keyboard.press(String(["は", "の", "も", "が", "と", "か"].indexOf(faux) + 1));
+  await expect(page.locator("#retour")).toContainText(`✗ C'est ${p}`);
+  await expect(page.locator("#phrase .trou.mauvais s")).toHaveText(faux);
+  await expect(page.locator("#info .lecture-phrase")).toBeVisible();
+});
+
+test("révision du jour : les particules y figurent", async ({ page }) => {
+  await page.goto("/jeux/revision/");
+  for (const label of await page.locator("#choix-sujets label").all()) {
+    if (!(await label.innerText()).includes("Particules")) await label.click();
+  }
+  await page.getByRole("button", { name: "Commencer la révision" }).click();
+  for (let i = 0; i < 6; i++) {
+    await expect(page.locator("#sujet")).toHaveText("Particules");
+    await expect(page.locator(".reponse")).toHaveCount(6);
     await page.locator(".reponse").first().click();
     await expect(page.locator(".reponse.bon")).toHaveCount(1);
     await page.getByRole("button", { name: "Suivant" }).click();

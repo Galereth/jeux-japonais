@@ -18,7 +18,8 @@
     corps: "corps-stats",
     "ma-famille": "ma-famille-stats",
     dialogue: "dialogue-stats",
-    nombres: "nombres-stats"
+    nombres: "nombres-stats",
+    particules: "particules-stats"
   };
   const stats = Object.fromEntries(Object.entries(STOCKS).map(([s, cle]) => [s, Commun.lire(cle, {})]));
 
@@ -32,6 +33,7 @@
     { id: "corps", nom: "Le corps humain", emoji: "体" },
     { id: "adjectifs", nom: "Adjectifs", emoji: "形容詞" },
     { id: "liaisons", nom: "Relier deux adjectifs", emoji: "くて・で" },
+    { id: "particules", nom: "Particules", emoji: "助詞" },
     { id: "demonstratifs", nom: "これ・それ・あれ", emoji: "これ" },
     { id: "interrogatifs", nom: "どう ou どんな", emoji: "どう" },
     { id: "dialogue", nom: "Dialogue どう・どんな", emoji: "会話" },
@@ -217,6 +219,27 @@
         };
       }
     })));
+  }
+
+  // Particules à trous (leçons 1 à 3) : une phrase par particule, avec sa traduction.
+  function elementsParticules() {
+    const { liste, regles, phrases } = window.PARTICULES;
+    const trous = Logique.trousParticules(phrases);
+    return liste.map(particule => ({
+      sujet: "particules", cle: particule,
+      fabriquer: () => {
+        const t = melanger(trous.filter(x => x.particule === particule))[0];
+        const texte = Logique.segmentsParticules(t.phrase).map((s, i) => i === t.index ? "＿" : s.jp).join("");
+        const complet = Logique.texteParticules(t.phrase), kana = Logique.texteParticules(t.phrase, "kana");
+        return {
+          consigne: `Quelle particule manque ? « ${t.phrase.fr} »`,
+          texte, jp: true, petit: true,
+          choix: liste.map(p => ({ texte: p, juste: p === particule, jp: true })),
+          info: `<div class="jp">${complet}</div><div class="jp lect">${kana}</div><div>${regles[particule]}</div>`,
+          son: kana, resume: [complet, t.phrase.fr]
+        };
+      }
+    }));
   }
 
   // Les nombres (cours 5) : lecture, kanji, ou retrouver le nombre. Mêmes catégories que le jeu.
@@ -474,7 +497,7 @@
     })));
   }
 
-  const FABRIQUES = { vocab: elementsVocab, kana: elementsKana, kanji: elementsKanji, compteurs: elementsCompteurs, famille: elementsFamille, corps: elementsCorps, adjectifs: () => [...elementsAdjectifs(), ...elementsAmari(), ...elementsNom()], liaisons: elementsLiaisons, interrogatifs: elementsInterrogatifs, demonstratifs: elementsDemonstratifs, description: () => elementsDescription("description"), personne: () => elementsDescription("personne"), "ma-famille": elementsMaFamille, dialogue: elementsDialogue, nombres: elementsNombres };
+  const FABRIQUES = { vocab: elementsVocab, kana: elementsKana, kanji: elementsKanji, compteurs: elementsCompteurs, famille: elementsFamille, corps: elementsCorps, adjectifs: () => [...elementsAdjectifs(), ...elementsAmari(), ...elementsNom()], liaisons: elementsLiaisons, interrogatifs: elementsInterrogatifs, demonstratifs: elementsDemonstratifs, description: () => elementsDescription("description"), personne: () => elementsDescription("personne"), "ma-famille": elementsMaFamille, dialogue: elementsDialogue, nombres: elementsNombres, particules: elementsParticules };
   const elements = Object.fromEntries(SUJETS.map(s => [s.id, FABRIQUES[s.id]()]));
 
   // --- Bilan ---
@@ -658,7 +681,7 @@
 
   document.addEventListener("keydown", e => {
     if ($("ecran-jeu").classList.contains("cache")) return;
-    if (!enAttente && ["1", "2", "3", "4"].includes(e.key)) {
+    if (!enAttente && ["1", "2", "3", "4", "5", "6"].includes(e.key)) {
       const i = Number(e.key) - 1;
       if (i < questions[index].choix.length) repondre(i);
     } else if (e.key === "Enter" && enAttente) {
