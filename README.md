@@ -58,6 +58,10 @@ Pour ranger un nouveau jeu, il suffit de mettre `data-dossier="…"` sur sa cart
 - **Dialogue どう・どんな** (`jeux/dialogue/`) : cours 12, suite de どう ou どんな. Une conversation de 4 répliques
   entre マリア et ヤニック (question → réponse avec deux adjectifs → question en retour → réponse), chaque réplique
   à choisir d'après l'intention affichée. Aussi dans la révision du jour.
+- **Décrire le physique** (`jeux/physique/`) : cours 15. Une silhouette grise « moyenne » et la personne
+  (« Ta mère », « M. Tanaka ») avec un trait exagéré et entouré (`js/physique-dessin.js`) : construire
+  母は髪が長いです。 avec des étiquettes, ou choisir la phrase. Pièges : は / が inversés, l'adjectif
+  contraire, お母さん pour sa propre famille, も.
 - **Décrire ma famille** (`jeux/ma-famille/`) : cours 13 et 14. Une famille tirée au hasard et dessinée
   (`js/famille-dessin.js` : âges des enfants, 私 encadré, animaux) ; compléter son texte, un trou par phrase :
   私の家族は五人です。/ 父と母と兄と私です。/ 私は兄が一人と妹が二人います。/ 私は猫が二匹います。

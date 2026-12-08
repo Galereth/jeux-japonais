@@ -712,3 +712,11 @@ body.sans-furigana ruby.furi rt { display: none; }
   .phrase-particules { font-size: 1.45rem; }
   .reponses.particules .reponse { font-size: 1.7rem; }
 }
+
+/* --- Décrire le physique --- */
+.personnage-physique { margin: 4px auto 0; max-width: 330px; }
+.personnage-physique svg { width: 100%; height: auto; display: block; }
+svg.physique .trait { stroke: var(--rouge); stroke-width: 4; stroke-dasharray: 6 3; }
+svg.physique .legende { font-size: 24px; text-anchor: middle; fill: var(--gris); font-family: inherit; }
+svg.physique .legende.nom { fill: var(--rouge); font-weight: 700; }
+svg.physique .anneau { fill: none; stroke: var(--rouge); stroke-width: 3.5; stroke-dasharray: 5 3; }

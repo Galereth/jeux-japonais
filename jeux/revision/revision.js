@@ -19,7 +19,8 @@
     "ma-famille": "ma-famille-stats",
     dialogue: "dialogue-stats",
     nombres: "nombres-stats",
-    particules: "particules-stats"
+    particules: "particules-stats",
+    physique: "physique-stats"
   };
   const stats = Object.fromEntries(Object.entries(STOCKS).map(([s, cle]) => [s, Commun.lire(cle, {})]));
 
@@ -31,6 +32,7 @@
     { id: "compteurs", nom: "Compteurs", emoji: "何匹" },
     { id: "famille", nom: "Famille", emoji: "家族" },
     { id: "corps", nom: "Le corps humain", emoji: "体" },
+    { id: "physique", nom: "Décrire le physique", emoji: "背" },
     { id: "adjectifs", nom: "Adjectifs", emoji: "形容詞" },
     { id: "liaisons", nom: "Relier deux adjectifs", emoji: "くて・で" },
     { id: "particules", nom: "Particules", emoji: "助詞" },
@@ -219,6 +221,32 @@
         };
       }
     })));
+  }
+
+  // Décrire le physique (cours 15) : le dessin, et la bonne phrase parmi 4. Mêmes statistiques que le jeu.
+  function elementsPhysique() {
+    const { traits, adjectifs } = window.PHYSIQUE;
+    const personnes = Logique.personnesPhysique(window.PHYSIQUE.personnes, window.FAMILLE);
+    const parties = [...new Set(traits.map(t => t.partie))];
+    const auHasard = t => t[Math.floor(Math.random() * t.length)];
+    return parties.map(partie => ({
+      sujet: "physique", cle: `phrase:${partie}`,
+      fabriquer: () => {
+        const trait = auHasard(traits.filter(t => t.partie === partie));
+        const p = auHasard(personnes);
+        const autre = auHasard(parties.filter(x => x !== partie && x !== "背"));
+        const bonne = Logique.phrasePhysique(p, trait, adjectifs), kana = Logique.phrasePhysique(p, trait, adjectifs, "kana");
+        const nom = p.id ? p.fr.replace(/^mon /, "Ton ").replace(/^ma /, "Ta ") : p.fr;
+        return {
+          consigne: "Qu'est-ce qui distingue cette personne de la silhouette « moyenne » ?",
+          texte: "", jp: true,
+          illustration: DessinPhysique.svg(trait, nom),
+          choix: melanger([bonne, ...Logique.piegesPhysique(p, trait, autre)]).map(x => ({ texte: x, juste: x === bonne, jp: true })),
+          info: `<div class="jp">${bonne}</div><div class="jp lect">${kana}</div><div>${Logique.francaisPhysique(p, trait)}</div>`,
+          son: kana, resume: [bonne, Logique.francaisPhysique(p, trait)]
+        };
+      }
+    }));
   }
 
   // Particules à trous (leçons 1 à 3) : une phrase par particule, avec sa traduction.
@@ -497,7 +525,7 @@
     })));
   }
 
-  const FABRIQUES = { vocab: elementsVocab, kana: elementsKana, kanji: elementsKanji, compteurs: elementsCompteurs, famille: elementsFamille, corps: elementsCorps, adjectifs: () => [...elementsAdjectifs(), ...elementsAmari(), ...elementsNom()], liaisons: elementsLiaisons, interrogatifs: elementsInterrogatifs, demonstratifs: elementsDemonstratifs, description: () => elementsDescription("description"), personne: () => elementsDescription("personne"), "ma-famille": elementsMaFamille, dialogue: elementsDialogue, nombres: elementsNombres, particules: elementsParticules };
+  const FABRIQUES = { vocab: elementsVocab, kana: elementsKana, kanji: elementsKanji, compteurs: elementsCompteurs, famille: elementsFamille, corps: elementsCorps, adjectifs: () => [...elementsAdjectifs(), ...elementsAmari(), ...elementsNom()], liaisons: elementsLiaisons, interrogatifs: elementsInterrogatifs, demonstratifs: elementsDemonstratifs, description: () => elementsDescription("description"), personne: () => elementsDescription("personne"), "ma-famille": elementsMaFamille, dialogue: elementsDialogue, nombres: elementsNombres, particules: elementsParticules, physique: elementsPhysique };
   const elements = Object.fromEntries(SUJETS.map(s => [s.id, FABRIQUES[s.id]()]));
 
   // --- Bilan ---

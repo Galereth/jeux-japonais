@@ -604,7 +604,7 @@ test.describe("どう / どんな", () => {
 
 test.describe("furigana", () => {
   const F = require("../../js/furigana.js");
-  const fichiers = ["data/vocabulaire.js", "data/adjectifs.js", "data/famille.js", "data/compteurs.js", "data/interrogatifs.js", "data/demonstratifs.js", "data/corps.js", "data/particules.js", "data/kanji.js"];
+  const fichiers = ["data/vocabulaire.js", "data/adjectifs.js", "data/famille.js", "data/compteurs.js", "data/interrogatifs.js", "data/demonstratifs.js", "data/corps.js", "data/particules.js", "data/physique.js", "data/kanji.js"];
   const win = Object.assign({}, ...fichiers.map(f => chargerDonnees(f)));
   const lexique = F.construireLexique(win);
   const connus = F.kanjiConnus(win);
@@ -684,6 +684,12 @@ test.describe("furigana", () => {
     }
     for (const p of win.CORPS) phrases.push(p.jp, p.ex[0]);
     for (const p of win.PARTICULES.phrases) phrases.push(L.texteParticules(p));
+    {
+      const personnes = L.personnesPhysique(win.PHYSIQUE.personnes, win.FAMILLE);
+      for (const pe of personnes) for (const t of win.PHYSIQUE.traits) {
+        phrases.push(L.phrasePhysique(pe, t, win.PHYSIQUE.adjectifs), ...L.piegesPhysique(pe, t, "目"), ...L.morceauxPhysique(pe, t, "目", win.PHYSIQUE.adjectifs).tuiles);
+      }
+    }
     // Dialogue どう / どんな
     {
       const L2 = win.ADJECTIFS.find(l => l.lecon === 2);
@@ -1136,5 +1142,49 @@ test.describe("Particules à trous", () => {
       if (t.particule === "か") assert.match(t.phrase.fr, /\?/, t.phrase.jp);
       if (t.particule === "と") assert.match(t.phrase.fr, /\bet\b|,/, t.phrase.jp);
     }
+  });
+});
+
+test.describe("Décrire le physique", () => {
+  const win = Object.assign({}, chargerDonnees("data/physique.js"), chargerDonnees("data/famille.js"));
+  const { traits, adjectifs } = win.PHYSIQUE;
+  const personnes = L.personnesPhysique(win.PHYSIQUE.personnes, win.FAMILLE);
+  const mere = personnes.find(p => p.id === "mere"), tanaka = personnes.find(p => p.jp === "田中さん");
+  const trait = (partie, adj) => traits.find(t => t.partie === partie && t.adj === adj);
+
+  test.it("les exemples du cours 15", () => {
+    assert.equal(L.phrasePhysique(mere, trait("髪", "長い"), adjectifs), "母は髪が長いです。");
+    assert.equal(L.phrasePhysique(mere, trait("髪", "長い"), adjectifs, "kana"), "はははかみがながいです。");
+    assert.equal(L.phrasePhysique(tanaka, trait("背", "高い"), adjectifs), "田中さんは背が高いです。");
+    assert.equal(L.francaisPhysique(mere, trait("髪", "長い")), "Ma mère a les cheveux longs.");
+    assert.equal(L.francaisPhysique(tanaka, trait("背", "高い")), "M. Tanaka est grand.");
+    assert.equal(L.francaisPhysique(mere, trait("背", "低い")), "Ma mère est petite.");
+  });
+
+  test.it("étiquettes : la réponse dans l'ordre, et des leurres (contraire, autre partie, も, forme polie)", () => {
+    const m = L.morceauxPhysique(mere, trait("首", "長い"), "目", adjectifs);
+    assert.deepEqual(m.reponse, ["母", "は", "首", "が", "長い", "です。"]);
+    for (const x of ["短い", "目", "も", "お母さん"]) assert.ok(m.tuiles.includes(x), x);
+    assert.ok(!L.morceauxPhysique(tanaka, trait("首", "長い"), "目", adjectifs).tuiles.includes(null));
+  });
+
+  test.it("pièges : は / が inversés, contraire, forme polie ; jamais la bonne phrase", () => {
+    assert.deepEqual(L.piegesPhysique(mere, trait("目", "大きい"), "耳"), ["母が目は大きいです。", "母は目が小さいです。", "お母さんは目が大きいです。"]);
+    assert.equal(L.piegesPhysique(tanaka, trait("目", "大きい"), "耳")[2], "田中さんは耳が大きいです。");
+    for (const p of personnes) for (const t of traits) {
+      const bonne = L.phrasePhysique(p, t, adjectifs);
+      const pieges = L.piegesPhysique(p, t, t.partie === "目" ? "耳" : "目");
+      assert.equal(new Set([bonne, ...pieges]).size, 4, bonne);
+    }
+  });
+
+  test.it("données : chaque trait a son contraire, sa lecture et un dessin ; les adjectifs sont lus", () => {
+    for (const t of traits) {
+      assert.ok(adjectifs[t.adj] && adjectifs[t.contraire], t.adj);
+      assert.notEqual(t.adj, t.contraire);
+      assert.ok(t.kana && t.fr && Object.keys(t.dessin).length === 1, t.partie);
+    }
+    assert.equal(personnes.length, win.PHYSIQUE.personnes.length);
+    for (const p of personnes) assert.ok(p.jp && p.kana && p.fr && ["m", "f"].includes(p.genre), JSON.stringify(p));
   });
 });

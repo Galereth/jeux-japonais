@@ -936,6 +936,49 @@
       .filter(Boolean));
   }
 
+
+  // --- Décrire le physique (leçon 3, cours 15) : Personne は Partie du corps が Adjectif です。 ---
+  // Les personnes, avec leur nom (forme modeste pour la famille) et la forme polie pour les pièges.
+  function personnesPhysique(personnes, famille) {
+    return personnes.map(p => {
+      if (!p.id) return { ...p, poli: null };
+      const m = famille.find(x => x.id === p.id);
+      return { id: p.id, jp: m.moi.jp, kana: m.moi.kana, fr: m.fr[0], genre: p.genre, poli: m.vous.jp };
+    });
+  }
+
+  // Les morceaux de la phrase : 母・は・髪・が・長い・です。
+  function morceauxPhysiqueReponse(personne, trait, adjectifs, champ = "jp") {
+    const partie = champ === "jp" ? trait.partie : trait.kana;
+    const adj = champ === "jp" ? trait.adj : adjectifs[trait.adj];
+    return [personne[champ], "は", partie, "が", adj, "です。"];
+  }
+  const phrasePhysique = (personne, trait, adjectifs, champ = "jp") => morceauxPhysiqueReponse(personne, trait, adjectifs, champ).join("");
+
+  // Étiquettes : la réponse, plus des leurres (l'adjectif contraire, une autre partie du corps, も, la forme polie).
+  function morceauxPhysique(personne, trait, autrePartie, adjectifs) {
+    const reponse = morceauxPhysiqueReponse(personne, trait, adjectifs);
+    const leurres = [trait.contraire, autrePartie, "も", personne.poli].filter(x => x && !reponse.includes(x));
+    return { reponse, tuiles: [...reponse, ...leurres] };
+  }
+
+  // Phrases fausses : は et が inversés, l'adjectif contraire, une autre partie, la forme polie (お母さん) pour sa famille.
+  function piegesPhysique(personne, trait, autrePartie) {
+    const P = personne.jp, X = trait.partie, A = trait.adj;
+    return [
+      `${P}が${X}は${A}です。`,
+      `${P}は${X}が${trait.contraire}です。`,
+      personne.poli ? `${personne.poli}は${X}が${A}です。` : `${P}は${autrePartie}が${A}です。`
+    ];
+  }
+
+  // « Ma mère a les cheveux longs. » / « M. Tanaka est grand. »
+  function francaisPhysique(personne, trait) {
+    const fr = Array.isArray(trait.fr) ? trait.fr[personne.genre === "f" ? 1 : 0] : trait.fr;
+    const sujet = personne.fr.charAt(0).toUpperCase() + personne.fr.slice(1);
+    return `${sujet} ${fr}.`;
+  }
+
   const Logique = {
     melanger, difficulte, enregistrer, trierParDifficulte, completer, choisirDistracteurs,
     normaliserRomaji, romajiAccepte, lecturesKanji, lectureAPrononcer, premiereLecture,
@@ -954,7 +997,8 @@
     francaisQuestion, francaisLiee, creerDialogue,
     partiesNombre, lectureNombre, kanjiNombre, ecrireNombre, tailleNombre, tirerNombre, nombresVoisins,
     piegesLectureNombre, piegesKanjiNombre, piegesValeurNombre,
-    segmentsParticules, texteParticules, trousParticules
+    segmentsParticules, texteParticules, trousParticules,
+    personnesPhysique, morceauxPhysiqueReponse, phrasePhysique, morceauxPhysique, piegesPhysique, francaisPhysique
   };
 
   if (typeof module !== "undefined" && module.exports) module.exports = Logique;

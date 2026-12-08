@@ -19,7 +19,7 @@ test("l'accueil mène à tous les jeux, rangés par dossier, et à la révision"
     ["Écriture", "Quiz de kana"], ["Écriture", "Quiz de kanji"],
     ["Vocabulaire", "Flashcards"], ["Vocabulaire", "Memory"], ["Vocabulaire", "Compteurs"], ["Vocabulaire", "La famille"], ["Vocabulaire", "Le corps humain"], ["Vocabulaire", "Les nombres"],
     ["Grammaire", "Particules à trous"], ["Grammaire", "これ・それ・あれ"], ["Grammaire", "Les adjectifs"], ["Grammaire", "Relier deux adjectifs"], ["Grammaire", "どう ou どんな"], ["Grammaire", "Dialogue どう・どんな"], ["Grammaire", "Décrire une ville"],
-    ["Grammaire", "Décrire une personne"], ["Grammaire", "Décrire ma famille"]
+    ["Grammaire", "Décrire une personne"], ["Grammaire", "Décrire le physique"], ["Grammaire", "Décrire ma famille"]
   ];
   for (const [dossier, jeu] of jeux) {
     await page.goto("/");
@@ -44,7 +44,7 @@ test("dossiers : ouvrir, revenir, et chaque jeu est dans un seul dossier", async
 
   await page.locator("#dossiers .tuile", { hasText: "Grammaire" }).click();
   await expect(page).toHaveURL(/#grammaire$/);
-  await expect(page.locator("#jeux .tuile:visible")).toHaveCount(9);
+  await expect(page.locator("#jeux .tuile:visible")).toHaveCount(10);
   await expect(page.locator("#dossiers")).toBeHidden();
 
   // Depuis un jeu, « ← Grammaire » ramène dans le dossier.
@@ -220,7 +220,7 @@ test("révision du jour : une erreur au quiz de kana remonte dans la révision, 
   await expect(page.locator("#choix-sujets")).toContainText("1 à revoir");
 
   // Révision express : uniquement les kana, le kana raté doit être posé.
-  for (const sujet of ["Vocabulaire", "Kanji", "Compteurs", "Famille", "Adjectifs", "Relier deux adjectifs", "どう ou どんな", "Décrire une ville", "Décrire une personne", "これ・それ・あれ", "Le corps humain", "Décrire ma famille", "Dialogue どう・どんな", "Les nombres", "Particules"]) await page.locator("#choix-sujets label", { hasText: new RegExp(sujet) }).click();
+  for (const sujet of ["Vocabulaire", "Kanji", "Compteurs", "Famille", "Adjectifs", "Relier deux adjectifs", "どう ou どんな", "Décrire une ville", "Décrire une personne", "これ・それ・あれ", "Le corps humain", "Décrire ma famille", "Dialogue どう・どんな", "Les nombres", "Particules", "Décrire le physique"]) await page.locator("#choix-sujets label", { hasText: new RegExp(sujet) }).click();
   await page.getByText("Express").click();
   await page.getByRole("button", { name: "Commencer la révision" }).click();
 
@@ -1014,6 +1014,67 @@ test("révision du jour : les particules y figurent", async ({ page }) => {
   for (let i = 0; i < 6; i++) {
     await expect(page.locator("#sujet")).toHaveText("Particules");
     await expect(page.locator(".reponse")).toHaveCount(6);
+    await page.locator(".reponse").first().click();
+    await expect(page.locator(".reponse.bon")).toHaveCount(1);
+    await page.getByRole("button", { name: "Suivant" }).click();
+  }
+  await expect(page.locator("#ecran-resultat")).toBeVisible();
+});
+
+// Décrire le physique : la phrase attendue, d'après le trait dessiné et le nom sous la personne.
+async function phrasePhysiqueAttendue(page) {
+  return page.evaluate(() => {
+    const [partie, adj] = document.querySelector("#dessin svg").dataset.trait.split(":");
+    const trait = window.PHYSIQUE.traits.find(t => t.partie === partie && t.adj === adj);
+    const nom = document.querySelector("#dessin .legende.nom").textContent;
+    const personnes = Logique.personnesPhysique(window.PHYSIQUE.personnes, window.FAMILLE);
+    const p = personnes.find(x => (x.id ? x.fr.replace(/^mon /, "Ton ").replace(/^ma /, "Ta ") : x.fr) === nom);
+    return Logique.morceauxPhysiqueReponse(p, trait, window.PHYSIQUE.adjectifs);
+  });
+}
+
+test("décrire le physique : construire et choisir, un peu de tout", async ({ page }) => {
+  await page.goto("/jeux/physique/");
+  await page.getByText("Revoir la règle").click();
+  await expect(page.locator(".regles")).toContainText("母は髪が長いです。");
+  await page.getByText("Un peu de tout").click();
+  await page.getByRole("button", { name: "Commencer" }).click();
+  for (let i = 0; i < 10; i++) {
+    await expect(page.locator("#dessin .legende")).toHaveCount(2);
+    const morceaux = await phrasePhysiqueAttendue(page);
+    if (await page.locator("#construction").isVisible()) {
+      for (const m of morceaux) await page.locator(".tuile-mot:not([disabled])").filter({ hasText: new RegExp(`^${m}$`) }).first().click();
+      await page.getByRole("button", { name: "Valider" }).click();
+    } else {
+      await page.locator(".reponse").filter({ hasText: new RegExp(`^\\d${morceaux.join("")}$`) }).click();
+    }
+    await expect(page.locator("#retour")).toContainText("✓");
+    await expect(page.locator("#info")).toContainText(morceaux.join(""));
+    await page.getByRole("button", { name: "Suivant" }).click();
+  }
+  await expect(page.locator("#score")).toHaveText("10 / 10");
+});
+
+test("décrire le physique : は et が inversés sont expliqués", async ({ page }) => {
+  await page.goto("/jeux/physique/");
+  await page.getByRole("button", { name: "Commencer" }).click();
+  const [p, ha, partie, ga, ...reste] = await phrasePhysiqueAttendue(page);
+  for (const m of [p, ga, partie, ha, ...reste]) await page.locator(".tuile-mot:not([disabled])").filter({ hasText: new RegExp(`^${m}$`) }).first().click();
+  await page.getByRole("button", { name: "Valider" }).click();
+  await expect(page.locator("#retour")).toContainText("は et が sont inversés");
+  await expect(page.locator("#ligne-reponse")).toHaveClass(/mauvais/);
+});
+
+test("révision du jour : décrire le physique, avec le dessin", async ({ page }) => {
+  await page.goto("/jeux/revision/");
+  for (const label of await page.locator("#choix-sujets label").all()) {
+    if (!(await label.innerText()).includes("Décrire le physique")) await label.click();
+  }
+  await page.getByRole("button", { name: "Commencer la révision" }).click();
+  // Une question par partie du corps (11), dans la limite de la série de révision.
+  while (!(await page.locator("#ecran-resultat").isVisible())) {
+    await expect(page.locator("#sujet")).toHaveText("Décrire le physique");
+    await expect(page.locator("#illustration svg.physique")).toHaveCount(1);
     await page.locator(".reponse").first().click();
     await expect(page.locator(".reponse.bon")).toHaveCount(1);
     await page.getByRole("button", { name: "Suivant" }).click();
